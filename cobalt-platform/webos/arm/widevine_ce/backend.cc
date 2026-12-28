@@ -4,6 +4,7 @@
 // sostk/webos-wpe-browser. Hardware-secure output is unavailable; a CDM policy
 // rejection is reported, never bypassed.
 #include "cdm.h"
+#include "cdm17_diagnostics.h"
 #include "private_directory.h"
 #include "tee_node.h"
 #include "starboard/drm.h"
@@ -58,6 +59,7 @@ struct Library {
   CreateFn create = nullptr;
   const char* version = nullptr;
   bool usable = false;
+  void* cdm17 = nullptr;  // Set for a 17.x library, which is only diagnosed.
   Library() {
 #ifdef YTAF_CE_TEST_LIBRARY
     const char* path = YTAF_CE_TEST_LIBRARY;
@@ -70,8 +72,12 @@ struct Library {
         "_ZN8widevine3Cdm10initializeENS0_16SecureOutputTypeERKNS0_10ClientInfoEPNS0_8IStorageEPNS0_6IClockEPNS0_6ITimerENS0_8LogLevelE"));
     create = reinterpret_cast<CreateFn>(dlsym(lib, "_ZN8widevine3Cdm6createEPNS0_14IEventListenerEPNS0_8IStorageEb"));
     auto get_version = reinterpret_cast<const char* (*)()>(dlsym(lib, "_ZN8widevine3Cdm7versionEv"));
+    version = get_version ? get_version() : nullptr;
+    std::fprintf(stderr, "[YTAF media] widevine-ce version %s\n", version ? version : "unknown");
+    std::fflush(stderr);
+    // 17.x changed initialize() and the vtable (#276).
+    if (version && !std::strncmp(version, "17.", 3)) { cdm17 = lib; Log("unsupported-ce-abi"); return; }
     if (!init || !create || !get_version) { Log("missing-ce-exports"); return; }
-    version = get_version();
     // cdm.h describes the 16.x vtable: 16.3 on webOS 6 (tested) and 16.4 on
     // webOS 22/23 (untested). 14, 15 and 17 differ and would crash.
     if (!version || (std::strncmp(version, "16.3.", 5) != 0 &&
@@ -267,6 +273,7 @@ class Host final : public Cdm::IStorage, public Cdm::IClock, public Cdm::ITimer 
     const auto status = DeviceLibrary().init(Cdm::kNoSecureOutput, info, this, this, this, Cdm::kErrors);
     Log("initialize", status); initialized_ = status == Cdm::kSuccess; return initialized_;
   }
+  bool PrepareStorage() { return ConfigureStorage(); }
   Cdm* New(Cdm::IEventListener* listener) {
     return initialized_ ? DeviceLibrary().create(listener, this, false) : nullptr;
   }
@@ -283,8 +290,18 @@ class Host final : public Cdm::IStorage, public Cdm::IClock, public Cdm::ITimer 
     return true;
 #else
     char dir[4096] = {};
-    if (!SbSystemGetPath(kSbSystemPathStorageDirectory, dir, sizeof(dir)) || !dir[0]) return false;
-    directory_ = OpenPrivateDirectory(std::string(dir) + "/ytaf-widevine-ce-v16");
+    if (!SbSystemGetPath(kSbSystemPathStorageDirectory, dir, sizeof(dir)) || !dir[0]) {
+      Log("storage-path-unavailable"); return false;
+    }
+    const char* failed = "";
+    directory_ = OpenPrivateDirectory(std::string(dir) +
+        (DeviceLibrary().cdm17 ? "/ytaf-widevine-ce-v17" : "/ytaf-widevine-ce-v16"), &failed);
+    if (directory_ < 0) {
+      const int error = errno;
+      std::fprintf(stderr, "[YTAF media] widevine-ce storage-failed step=%s errno=%d uid=%u\n",
+                   failed, error, static_cast<unsigned>(geteuid()));
+      std::fflush(stderr);
+    }
     return directory_ >= 0;
 #endif
   }
@@ -343,7 +360,19 @@ bool Probe() {
   Log("probe", status);
   return status == Cdm::kSuccess && !out.empty();
 }
+void Diagnose17() {
+  static NoEvents* events = new NoEvents;
+  LogDeviceAccess();
+  if (!Runtime().PrepareStorage()) { Log("private-storage-unavailable"); return; }
+  DiagnoseCdm17(DeviceLibrary().cdm17, events, &Runtime(), &Runtime(), &Runtime());
+}
 bool Ready() {
+  if (DeviceLibrary().cdm17) {
+    if (!TeeNodeSettled()) return false;
+    static std::once_flag once;
+    std::call_once(once, [] { Runtime().Call([] { Diagnose17(); return true; }); });
+    return false;
+  }
   // Do not touch the CDM before the node is settled; the probe runs once.
   if (!DeviceLibrary().usable || !TeeNodeSettled()) return false;
   static const bool ready = Runtime().Call(Probe);

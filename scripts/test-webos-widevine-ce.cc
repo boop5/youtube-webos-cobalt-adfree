@@ -34,7 +34,10 @@ void PrivateDirectory() {
     assert(chmod(dir.c_str(), 0777) == 0);
   }
   assert(symlink(dir.c_str(), link.c_str()) == 0);
-  assert(ytaf_ce::OpenPrivateDirectory(link) == -1);
+  const char* failed = "";
+  assert(ytaf_ce::OpenPrivateDirectory(link, &failed) == -1 && !std::strcmp(failed, "open"));
+  assert(ytaf_ce::OpenPrivateDirectory(dir + "/no/parent", &failed) == -1 &&
+         errno == ENOENT && !std::strcmp(failed, "create"));
   assert(unlink(link.c_str()) == 0 && rmdir(dir.c_str()) == 0 && rmdir(base) == 0);
 }
 
@@ -159,7 +162,9 @@ int main() {
   State none;
   assert(!SbMediaIsSupported(kSbMediaVideoCodecH264, kSbMediaAudioCodecAac, kWidevine));
   assert(Create(&none) == kSbDrmSystemInvalid);
-  assert(tee_node_calls == (std::getenv("YTAF_MOCK_NO_TEE") ? 2 : 0));
+  const char* version = std::getenv("YTAF_MOCK_VERSION");
+  const bool asks = std::getenv("YTAF_MOCK_NO_TEE") || (version && !std::strncmp(version, "17.", 3));
+  assert(tee_node_calls == (asks ? 2 : 0));
 #else
   // While the node is still being created nothing is offered, but a later
   // query must succeed without restarting the app.

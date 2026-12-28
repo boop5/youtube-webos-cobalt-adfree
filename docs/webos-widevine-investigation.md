@@ -53,6 +53,15 @@ CDM versions by webOS release, from webosbrew's firmware data: 4.5 has 14.0,
 accepts 16.3 and 16.4. 16.4 exports the same entry points but is untested; the
 others have a different interface, and the app then offers no Widevine.
 
+## webOS 24 and later (CDM 17.x, #276)
+
+`Cdm::initialize()` lost its `ClientInfo` argument in 17.x and the class has new
+methods, so 17.x needs its own interface description. The firmware's
+`libwidevine-wrapper.so` implements the same abstract class as `CobaltCdm` and
+exports its vtable and method names. `widevine_ce/cdm17_diagnostics.h` logs that
+slot order, the device nodes the app's user may open, and whether the CDM can
+create a provisioning request. It does not offer Widevine to the application.
+
 ## Checking it on a TV
 
 Start the app normally, play a protected video, then run:

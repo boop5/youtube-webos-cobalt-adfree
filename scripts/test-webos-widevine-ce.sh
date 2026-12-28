@@ -92,4 +92,18 @@ YTAF_MOCK_VERSION=16.4.0 "$build/ce-test"
 for version in 14.0.0 15.1.0 16.40.0 17.1.1; do
   YTAF_MOCK_VERSION="$version" "$build/ce-no-tee"
 done
+
+# A 17.x CDM is diagnosed through its own interface and still not offered. The
+# mock's vtable differs from 16.x, so the slot has to be found by name.
+"${CXX:-c++}" "${flags[@]}" -fPIC -shared -DMOCK_CDM scripts/test-webos-widevine-ce17-mock.cc -o "$build/ce17.so"
+"${CXX:-c++}" "${flags[@]}" -fPIC -shared scripts/test-webos-widevine-ce17-mock.cc -o "$build/wrapper17.so"
+"${CXX:-c++}" "${flags[@]}" "-DYTAF_CE_TEST_LIBRARY=\"$build/ce17.so\"" \
+  "-DYTAF_CE_TEST_WRAPPER=\"$build/wrapper17.so\"" -DYTAF_TEST_NO_CDM \
+  scripts/test-webos-widevine-ce.cc "$platform/widevine_ce/backend.cc" -pthread -ldl -o "$build/ce17-test"
+YTAF_MOCK_VERSION=17.1.2 "$build/ce17-test" 2> "$build/ce17.log"
+for line in 'version 17.1.2' 'cdm17-slot 0 _ZN9CobaltCdm14onTimerExpiredEPv' \
+    'cdm17-initialize-status 0' 'cdm17-provisioning-request-status 0' \
+    'cdm17-provisioning-request-bytes 7'; do
+  grep -qF "widevine-ce $line" "$build/ce17.log" || { cat "$build/ce17.log"; exit 1; }
+done
 echo "Widevine CE adapter tests passed"
