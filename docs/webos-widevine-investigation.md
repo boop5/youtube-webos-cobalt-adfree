@@ -27,8 +27,9 @@ Only decryption runs in software; video decoding stays in hardware.
   process, because the vendor library crashes on some TVs (#280); see
   `widevine_ce/probe_process.h`. The app itself starts the CDM only for a
   protected video.
-- The CDM needs `/dev/tee0` on MediaTek TVs, but LG's sandbox rules expose it to
-  native developer apps on Realtek TVs only. On a rooted TV the app asks the
+- The CDM needs `/dev/tee0` on MediaTek TVs and on k7lp (#280), but LG's sandbox
+  rules expose it to native developer apps on some Realtek TVs only. On k7lp the
+  CDM crashes without it (`TEEC_CloseSession` in `libkadaptor.so`). On a rooted TV the app asks the
   Homebrew Channel (`exec`) to add the node to its own sandbox; see
   `widevine_ce/tee_node.h`. Without root such a TV has no Widevine in this app.
 - Several MediaKeys may exist at once, as YouTube creates overlapping ones.

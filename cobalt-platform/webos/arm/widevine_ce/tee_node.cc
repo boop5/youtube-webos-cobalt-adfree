@@ -32,7 +32,8 @@ void Log(const char* event) {
 // Not just present: the owner is set a moment after the node appears.
 bool NodeUsable() { return access(kNode, R_OK | W_OK) == 0; }
 
-// TVs with LG's own SoC reach the secure hardware through /dev/lg instead.
+// TVs with LG's own SoC may reach the secure hardware through /dev/lg instead.
+// It proves nothing: a k7lp TV has 88 nodes there and still needs /dev/tee0 (#280).
 bool HasLgDevices() {
   DIR* dir = opendir("/dev/lg");
   if (!dir) return false;
@@ -59,11 +60,12 @@ bool TeeNodeSettled() {
   static std::mutex* call_mutex = new std::mutex;
   static bool requested = false;
   static bool settled = false;
+  static const bool lg_devices = HasLgDevices();
   static std::chrono::steady_clock::time_point sent_at;
 
   std::lock_guard<std::mutex> call_lock(*call_mutex);
   if (settled) return true;
-  if (NodeUsable() || (!requested && HasLgDevices())) {
+  if (NodeUsable()) {
     if (requested) Log("created");
     return settled = true;
   }
@@ -89,7 +91,7 @@ bool TeeNodeSettled() {
         std::chrono::steady_clock::now() - sent_at).count();
     std::unique_lock<std::mutex> lock(reply->mutex);
     done = reply->changed.wait_for(
-        lock, std::chrono::milliseconds(TeeNodeWaitMs(age)),
+        lock, std::chrono::milliseconds(TeeNodeWaitMs(age, lg_devices)),
         [] { return reply->done; });
   }
   const bool present = NodeUsable();

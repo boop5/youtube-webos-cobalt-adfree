@@ -43,6 +43,8 @@ void TeeNodeWaits() {
   using ytaf_ce::TeeNodeWaitMs;
   assert(TeeNodeWaitMs(0) == 0 && TeeNodeWaitMs(4999) == 0);
   assert(TeeNodeWaitMs(5000) == 10000 && TeeNodeWaitMs(12000) == 3000);
+  assert(TeeNodeWaitMs(0, true) == 500 && TeeNodeWaitMs(499, true) == 1 &&
+         TeeNodeWaitMs(500, true) == 0 && TeeNodeWaitMs(5000, true) == 10000);
   assert(TeeNodeWaitMs(15000) == 0 && TeeNodeWaitMs(3600000) == 0);
 }
 

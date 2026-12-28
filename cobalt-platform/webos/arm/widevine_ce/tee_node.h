@@ -24,8 +24,8 @@ inline std::string TeeNodeCommand(const std::string& app_id) {
       "chown -h 0:5000 $d/tee0";
 }
 
-// LG's sandbox rules for native developer apps expose /dev/tee0 on Realtek
-// TVs only, but the CDM also needs it on MediaTek. On a rooted TV, ask the
+// LG's sandbox rules for native developer apps expose /dev/tee0 on some Realtek
+// TVs only, but the CDM also needs it on MediaTek and on k7lp. On a rooted TV, ask the
 // Homebrew Channel once to add the node. Without root this changes nothing.
 //
 // Returns false while the request is still running: the service can take ten
@@ -36,7 +36,11 @@ bool TeeNodeSettled();
 // app's start get no wait, so it is not delayed. A later one means that a video
 // is being opened: it waits, because it would fail without the node. After 15
 // seconds nothing waits any more.
-inline int TeeNodeWaitMs(long long age_ms) {
+// With |lg_devices| the node may not be needed at all. Without the Homebrew
+// Channel the bus refuses the request at once, so a short wait for that answer
+// keeps Widevine available from the first query on.
+inline int TeeNodeWaitMs(long long age_ms, bool lg_devices = false) {
+  if (lg_devices && age_ms < 500) return static_cast<int>(500 - age_ms);
   return age_ms < 5000 || age_ms >= 15000 ? 0 : static_cast<int>(15000 - age_ms);
 }
 
