@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Originale videotitler",
     hideYouTubeLogo: "Skjul YouTube-logo",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Skjul AI-kanaler (AiSList)",
+    aiSListHint: "Ændringer gælder for nyindlæst indhold.",
     adblock: "Bloker annoncer",
     startupPage: "Startside",
     startupPageHome: "Hjem",

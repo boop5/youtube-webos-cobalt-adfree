@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Eredeti videócímek",
     hideYouTubeLogo: "YouTube-logó elrejtése",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "MI-csatornák elrejtése (AiSList)",
+    aiSListHint: "A módosítás az újonnan betöltött tartalmakra vonatkozik.",
     adblock: "Hirdetések blokkolása",
     startupPage: "Kezdőoldal indításkor",
     startupPageHome: "Kezdőlap",

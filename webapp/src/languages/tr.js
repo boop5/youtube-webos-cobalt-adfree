@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Orijinal video başlıkları",
     hideYouTubeLogo: "YouTube logosunu gizle",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Yapay zekâ kanallarını gizle (AiSList)",
+    aiSListHint: "Değişiklikler yeni yüklenen içeriklere uygulanır.",
     adblock: "Reklamları engelle",
     startupPage: "Başlangıç sayfası",
     startupPageHome: "Ana sayfa",

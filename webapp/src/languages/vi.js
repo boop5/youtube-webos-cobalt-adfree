@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Tiêu đề video gốc",
     hideYouTubeLogo: "Ẩn biểu trưng YouTube",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Ẩn các kênh AI (AiSList)",
+    aiSListHint: "Thay đổi áp dụng cho nội dung được tải sau đó.",
     adblock: "Chặn quảng cáo",
     startupPage: "Trang khi khởi động",
     startupPageHome: "Trang chủ",

@@ -1,0 +1,21 @@
+AiSList high-confidence YouTube channel blocklists
+==================================================
+
+Created and maintained by Override92 and the AiSList community.
+https://aisloplist.com/
+https://github.com/Override92/AiSList
+
+The following data is licensed under Creative Commons
+Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+https://creativecommons.org/licenses/by-nc/4.0/
+https://github.com/Override92/AiSList/blob/99b3d7566462be12742dbf8cbe9418374f357d68/LICENSE
+
+Sources for the snapshots in webapp/data/
+https://github.com/Override92/AiSList/blob/99b3d7566462be12742dbf8cbe9418374f357d68/AiSList/aislist_blocklist_channelids.txt
+https://github.com/Override92/AiSList/blob/99b3d7566462be12742dbf8cbe9418374f357d68/AiSList/aislist_blocklist.txt
+
+The repository retains both source files unchanged. For local searches on
+the TV the build removes comments and blank lines, strips the common UC
+prefix from channel IDs, decodes percent escapes in handles and converts
+handles to lowercase. It deduplicates, sorts and packs each list into a
+string. The same CC BY-NC 4.0 terms apply to these data in the app.

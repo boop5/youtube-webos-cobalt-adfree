@@ -30,6 +30,16 @@ test('stored values that are not a config object fall back to defaults', () => {
   }
 });
 
+test('AiSList defaults on for new and existing profiles and remembers opting out', () => {
+  assert.equal(load({}).configRead('enableAiSList'), true);
+  const storage = { [KEY]: JSON.stringify({ enableAdBlock: false }) };
+  const { configRead, configWrite } = load(storage);
+  assert.equal(configRead('enableAiSList'), true);
+  configWrite('enableAiSList', false);
+  assert.equal(configRead('enableAiSList'), false);
+  assert.equal(load(storage).configRead('enableAiSList'), false);
+});
+
 test('a failing localStorage write keeps the setting for the session', () => {
   const storage = new Proxy({}, {
     set() {

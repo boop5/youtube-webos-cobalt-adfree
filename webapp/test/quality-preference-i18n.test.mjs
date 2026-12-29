@@ -128,6 +128,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
   const langContext = loadLanguageHelpers(navigatorLanguages);
   const configValues = {
     enableAdBlock: true,
+    enableAiSList: true,
     startupPage: 'home',
     muteStartupSound: false,
     qualityPreference: initialQualityPreference,
@@ -427,6 +428,24 @@ test('remote navigation switches pages, enters controls, remembers focus and res
   ui.key('Escape', 27);
   assert.equal(ui.container.style.display, 'none');
   assert.equal(ui.active(), ui.previousFocus);
+});
+
+test('AiSList can be toggled independently of ad blocking with the remote', () => {
+  const ui = renderUiForLocale(['de-DE']);
+  const control = ui.getElement('__aislist');
+  ui.key('Green', 404);
+  ui.key('ArrowRight', 39);
+  ui.key('ArrowDown', 40);
+  assert.equal(ui.active().id, '__aislist');
+  const [label, hint] = control.parentElement.children[1].children;
+  assert.equal(label.textContent, 'KI-Kanäle ausblenden (AiSList)');
+  assert.match(hint.textContent, /neu geladen/);
+  assert.ok(control.hasAttribute('checked'));
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('enableAiSList'), false);
+  assert.equal(ui.getConfig('enableAdBlock'), true);
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('enableAiSList'), true);
 });
 
 test('pointer selects categories and toggles existing settings', () => {
@@ -932,7 +951,7 @@ test('green menu groups all settings in the intended DOM and D-pad order', () =>
     const focusIds = page => ui.getElement('__ytaf_page_' + page)
       .querySelectorAll('[tabindex]').filter(row => row.tabIndex > 0).map(row => row.id);
     assert.deepEqual(focusIds('general'), [
-      '__adblock', '__startup_page', '__auto_login', '__mute_startup_sound'
+      '__adblock', '__aislist', '__startup_page', '__auto_login', '__mute_startup_sound'
     ]);
     assert.deepEqual(focusIds('playback'), [
       '__quality_preference', '__disable_av1', ...(native ? ['__non_dolby_gain'] : []),

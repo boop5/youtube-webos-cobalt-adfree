@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Αρχικοί τίτλοι βίντεο",
     hideYouTubeLogo: "Απόκρυψη λογότυπου YouTube",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Απόκρυψη καναλιών AI (AiSList)",
+    aiSListHint: "Οι αλλαγές ισχύουν για περιεχόμενο που φορτώνεται από εδώ και πέρα.",
     adblock: "Αποκλεισμός διαφημίσεων",
     startupPage: "Σελίδα εκκίνησης",
     startupPageHome: "Αρχική",

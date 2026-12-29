@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Videoiden alkuperäiset otsikot",
     hideYouTubeLogo: "Piilota YouTube-logo",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Piilota tekoälykanavat (AiSList)",
+    aiSListHint: "Muutokset näkyvät, kun sisältöä ladataan.",
     adblock: "Estä mainokset",
     startupPage: "Aloitussivu",
     startupPageHome: "Etusivu",

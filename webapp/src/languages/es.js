@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Títulos originales de los vídeos",
     hideYouTubeLogo: "Ocultar logotipo de YouTube",
     title: 'YouTube webOS Cobalt AdFree',
+    aiSList: 'Ocultar canales de IA (AiSList)',
+    aiSListHint: 'Los cambios se aplican al cargar contenido.',
     adblock: 'Bloquear anuncios', startupPage: 'Página de inicio', startupPageHome: 'Inicio', startupPageSubscriptions: 'Suscripciones', startupPageShorts: 'Shorts', startupPageLibrary: 'Biblioteca', muteStartupSound: 'Silenciar sonido de inicio', autoLogin: 'Omitir automáticamente la selección de cuenta', sponsorblock: 'Activar SponsorBlock', ryd: 'Mostrar recuento de no me gusta', shorts: 'Bloquear YouTube Shorts', oledBlackTheme: 'Menús OLED en negro puro',
     hideEndscreenCards: 'Ocultar tarjetas finales',
     onScreenClock: 'Reloj en pantalla',

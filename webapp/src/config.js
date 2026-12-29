@@ -1,6 +1,7 @@
 const CONFIG_KEY = 'ytaf-configuration-cobalt-adfree-v2';
 const defaultConfig = {
   enableAdBlock: true,
+  enableAiSList: true,
   startupPage: 'home',
   muteStartupSound: false,
   enableSponsoredQrCodeBlock: true,

@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Originaltitel von Videos",
     hideYouTubeLogo: "YouTube-Logo ausblenden",
     title: 'YouTube webOS Cobalt AdFree',
+    aiSList: 'KI-Kanäle ausblenden (AiSList)',
+    aiSListHint: 'Änderungen gelten für neu geladene Inhalte.',
     adblock: 'Werbung blockieren',
     startupPage: 'Startseite',
     startupPageHome: 'Home',

@@ -5,6 +5,8 @@ This distribution combines separate works with different licenses. The
 license texts below are shipped alongside the executable at content/licenses/.
 
 * Project webapp: GPL-3.0-only (GPL-3.0.txt).
+* AiSList channel IDs and handles by Override92 and the AiSList community:
+  CC BY-NC 4.0 (AiSList.txt).
 * Video queue native menu/shelf schema and command resolver discovery adapted
   from Foxtended (foxi69/youtube-webos, GPL-3.0), which credits MickLesk and
   TizenTube for these integrations. Source revision:

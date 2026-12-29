@@ -5,6 +5,7 @@ This repository is a **multi-license** project. A license declaration for one co
 | Component | License | Scope |
 | --- | --- | --- |
 | Project webapp (`webapp/`) | GPL-3.0-only | The web application and its own changes; see `webapp/package.json` and `LICENSES/GPL-3.0.txt`. Existing third-party packages retain their own licenses. |
+| AiSList snapshots (`webapp/data/`) and packed channel data | CC BY-NC 4.0 | See [AiSList.txt](AiSList.txt) for credits, sources and build transformations. |
 | Project-maintained native webOS Starboard overlay (`cobalt-platform/webos/arm/`), native build and integration glue (`cobalt-platform/`, `scripts/`, `starterless-cobalt/`) | BSD-3-Clause for original project contributions | See `LICENSES/BSD-3-Clause.txt`. Portions derived from upstream Cobalt retain their original notices/terms; this declaration applies only to code the project has the rights to license. |
 | Upstream Cobalt | BSD-3-Clause and bundled third-party licenses | See `LICENSES/BSD-3-Clause-Cobalt.txt` and the notices provided by the exact Cobalt build. |
 | SDL-webOS / SDL2 (statically linked into the native runtime) | Zlib | See `LICENSES/Zlib-SDL.txt`, including the original copyright notice. |

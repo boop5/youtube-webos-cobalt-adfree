@@ -62,6 +62,10 @@ for asset in adblockMain.js adblockMain.css adblockPreload.js; do
     exit 6
   fi
 done
+if (( $(wc -c < "$webapp_output/adblockPreload.js") > 4 * 1024 * 1024 )); then
+  echo "adblockPreload.js exceeds Cobalt's 4 MiB limit." >&2
+  exit 8
+fi
 if ! grep -Fq '__shorts' "$webapp_output/adblockMain.js"; then
   echo "Current adblockMain.js does not contain the Shorts UI." >&2
   exit 7

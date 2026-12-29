@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import * as adFilters from '../src/ad-response-filter.mjs';
+import { createAiSList } from '../src/aislist.mjs';
+import * as shortsFilters from '../src/shorts-response-filter.mjs';
+import { rememberChannel } from '../src/sponsorblock-policy.mjs';
+import { HIDE_ENDSCREEN_CARDS_CONFIG_KEY } from '../src/endscreen-cards-block.mjs';
+
+const listed = 'UC' + 'A'.repeat(22);
+const other = 'UC' + 'a'.repeat(22);
+const browse = (browseId) => ({ browseEndpoint: { browseId } });
+const byline = (id) => ({ runs: [{ text: 'Same name', navigationEndpoint: browse(id) }] });
+const tile = (videoId, fields = {}) => ({
+  tileRenderer: {
+    contentType: 'TILE_CONTENT_TYPE_VIDEO',
+    onSelectCommand: { watchEndpoint: { videoId } },
+    ...fields
+  }
+});
+const blocked = tile('aaaaaaaaaaa', { channelId: listed });
+const kept = tile('bbbbbbbbbbb', { channelId: other });
+const shelf = (items) => ({
+  shelfRenderer: { content: { horizontalListRenderer: { items } } }
+});
+const source = readFileSync(new URL('../src/adblock-preload.js', import.meta.url), 'utf8');
+
+// Use the real property and JSON hooks in an isolated realm, with synthetic IDs.
+function preload(window = {}) {
+  const config = { enableAiSList: true, enableShorts: true, enableAdBlock: false };
+  const context = vm.createContext({
+    ...adFilters,
+    ...shortsFilters,
+    createAiSList,
+    isListedId: (id) => id === listed,
+    rememberChannel,
+    HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
+    configRead: (key) => config[key],
+    installMediaDiagnostics: () => null,
+    document: { querySelector: () => null },
+    window,
+    console: { info() {}, log() {}, warn: (...args) => assert.fail(args.join(' ')) }
+  });
+  vm.runInContext(source.slice(source.indexOf('if (!window.__ytafAiSList)')), context);
+  const parse = (value) => {
+    context.input = JSON.stringify(value);
+    return JSON.parse(vm.runInContext('JSON.stringify(JSON.parse(input))', context));
+  };
+  return { window, config, parse };
+}
+
+test('initial TV shelves and early browse use metadata lines and long-press channel actions', async () => {
+  const line = { lineItemRenderer: { text: byline(listed) } };
+  const withLine = tile('ccccccccccc', {
+    metadata: { tileMetadataRenderer: { lines: [{ lineRenderer: { items: [line] } }] } }
+  });
+  const menuItem = { menuNavigationItemRenderer: { navigationEndpoint: browse(listed) } };
+  const command = { showMenuCommand: { menu: { menuRenderer: { items: [menuItem] } } } };
+  const withMenu = tile('ddddddddddd', { onLongPressCommand: command });
+  const lockup = { lockupViewModel: {
+    contentId: 'eeeeeeeeeee', contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
+    rendererContext: { commandContext: { onLongPress: { innertubeCommand: command } } }
+  } };
+  const initial = { contents: { sectionListRenderer: {
+    selectedIndex: 1, contents: [shelf([withLine]), shelf([withMenu, kept])]
+  } } };
+  const { window } = preload({ ytInitialData: initial });
+  assert.deepEqual(window.ytInitialData.contents.sectionListRenderer,
+    { selectedIndex: 0, contents: [shelf([kept])] });
+  window.pendingEarlyBrowse = Promise.resolve({ response: { contents: [lockup, kept] } });
+  assert.deepEqual((await window.pendingEarlyBrowse).response.contents, [kept]);
+  // Later pages sometimes contain only the video ID.
+  window.ytInitialData = { contents: [tile('ddddddddddd'), tile('fffffffffff')] };
+  assert.deepEqual(window.ytInitialData.contents, [tile('fffffffffff')]);
+});
+
+test('search filters channel and video results without matching names or linked titles', () => {
+  const { parse } = preload();
+  const ordinary = { videoRenderer: { shortBylineText: byline(other), title: byline(listed) } };
+  const unknown = { videoRenderer: { title: byline(listed), description: byline(listed) } };
+  const part = { text: { commandRuns: [{ onTap: { innertubeCommand: browse(listed) } }] } };
+  const lockup = { lockupViewModel: {
+    contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
+    metadata: { lockupMetadataViewModel: { metadata: { contentMetadataViewModel: {
+      metadataRows: [{ metadataParts: [part] }]
+    } } } }
+  } };
+  const contents = [
+    { channelRenderer: { channelId: listed } },
+    { tileRenderer: { contentType: 'TILE_CONTENT_TYPE_CHANNEL', onSelectCommand: browse(listed) } },
+    { videoRenderer: { shortBylineText: byline(listed) } },
+    { richItemRenderer: { content: lockup } },
+    ordinary, unknown
+  ];
+  const result = parse({ contents: { itemSectionRenderer: { contents } } });
+  assert.deepEqual(result.contents.itemSectionRenderer.contents, [ordinary, unknown]);
+});
+
+test('pagination keeps continuation tokens, skips empty shelves and repairs both focus indices', () => {
+  const { parse } = preload();
+  const paged = shelf([blocked]);
+  const continuations = [{ nextContinuationData: { continuation: 'more' } }];
+  paged.shelfRenderer.content.horizontalListRenderer.continuations = continuations;
+  const result = parse({ onResponseReceivedActions: [{ appendContinuationItemsAction: {
+    selectedIndex: 2, initialSelectedIndex: 3,
+    continuationItems: [shelf([blocked]), paged, kept, blocked]
+  } }] });
+  const action = result.onResponseReceivedActions[0].appendContinuationItemsAction;
+  assert.equal(action.selectedIndex, 1);
+  assert.equal(action.initialSelectedIndex, 1);
+  assert.equal(action.continuationItems.length, 2);
+  assert.deepEqual(action.continuationItems[0].shelfRenderer.content.horizontalListRenderer,
+    { items: [], continuations });
+  assert.deepEqual(action.continuationItems[1], kept);
+});
+
+test('guides, playback, playlists and non-feed metadata are left intact', () => {
+  const { parse } = preload();
+  const contents = [blocked];
+  for (const response of [
+    { contents, guideRenderer: { items: [blocked] } },
+    { contents, videoDetails: { channelId: listed } },
+    { contents, streamingData: {} },
+    { contents, playerResponse: { videoDetails: { channelId: listed } } },
+    { contents: [
+      { tileRenderer: { contentType: 'TILE_CONTENT_TYPE_PLAYLIST', channelId: listed } },
+      { lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST', channelId: listed } },
+      { playlistPanelVideoRenderer: { shortBylineText: byline(listed) } },
+      { playlistVideoRenderer: { channelId: listed } }
+    ] },
+    { contents: { tabs: [blocked], responseContext: { items: [blocked] } } },
+    { settings: { items: [blocked] } }
+  ]) assert.deepEqual(parse(response), response);
+});
+
+test('live settings keep AiSList, Shorts and ad blocking independent on subsequent pages', () => {
+  const { config, parse } = preload();
+  const ad = { tileRenderer: { contentType: 'TILE_CONTENT_TYPE_VIDEO_AD', channelId: listed } };
+  const short = { reelItemRenderer: { channelId: other } };
+  const page = { continuationContents: { gridContinuation: {
+    items: [blocked, ad, short, kept], selectedIndex: 3
+  } } };
+  const grid = () => parse(page).continuationContents.gridContinuation;
+  assert.deepEqual(grid(), { items: [ad, short, kept], selectedIndex: 2 });
+  config.enableShorts = false;
+  config.enableAdBlock = true;
+  assert.deepEqual(grid(), { items: [kept], selectedIndex: 0 });
+  config.enableAiSList = false;
+  assert.deepEqual(grid(), { items: [blocked, kept], selectedIndex: 1 });
+  config.enableShorts = true;
+  config.enableAdBlock = false;
+  assert.deepEqual(parse(page), page);
+});

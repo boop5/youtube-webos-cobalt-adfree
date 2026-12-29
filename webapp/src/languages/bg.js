@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Оригинални заглавия на видеоклиповете",
     hideYouTubeLogo: "Скрий логото на YouTube",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Скриване на канали с ИИ (AiSList)",
+    aiSListHint: "Промените важат за новозаредено съдържание.",
     adblock: "Блокирай рекламите",
     startupPage: "Страница при стартиране",
     startupPageHome: "Начало",

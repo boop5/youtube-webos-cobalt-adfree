@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Izvorni naslovi videozapisa",
     hideYouTubeLogo: "Sakrij logotip YouTubea",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Sakrij kanale s AI sadržajem (AiSList)",
+    aiSListHint: "Promjene vrijede za novoučitani sadržaj.",
     adblock: "Blokiraj oglase",
     startupPage: "Početna stranica pri pokretanju",
     startupPageHome: "Početna",

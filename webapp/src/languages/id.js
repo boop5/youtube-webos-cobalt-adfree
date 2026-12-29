@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Judul asli video",
     hideYouTubeLogo: "Sembunyikan logo YouTube",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Sembunyikan channel AI (AiSList)",
+    aiSListHint: "Perubahan berlaku untuk konten yang baru dimuat.",
     adblock: "Blokir iklan",
     startupPage: "Halaman awal",
     startupPageHome: "Beranda",

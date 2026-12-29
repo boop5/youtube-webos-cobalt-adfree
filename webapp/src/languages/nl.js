@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Originele videotitels",
     hideYouTubeLogo: "YouTube-logo verbergen",
     title: 'YouTube webOS Cobalt AdFree',
+    aiSList: 'AI-kanalen verbergen (AiSList)',
+    aiSListHint: 'Wijzigingen gelden voor nieuw geladen inhoud.',
     adblock: 'Advertenties blokkeren', startupPage: 'Startpagina', startupPageHome: 'Home', startupPageSubscriptions: 'Abonnementen', startupPageShorts: 'Shorts', startupPageLibrary: 'Bibliotheek', muteStartupSound: 'Opstartgeluid dempen', autoLogin: 'Accountselectie automatisch overslaan', sponsorblock: 'SponsorBlock inschakelen', ryd: 'Aantal dislikes tonen', shorts: 'YouTube Shorts blokkeren', oledBlackTheme: 'Puur zwarte OLED-menu’s',
     hideEndscreenCards: 'Eindschermkaarten verbergen',
     onScreenClock: 'Klok op scherm',

@@ -496,7 +496,9 @@ function adjustSelectionIndices(owner, removedIndex, newLength) {
   }
 }
 
-function stripAdditionalNode(value, depth, owner, nodeKey) {
+// Share the list walk so multiple filters repair TV focus and empty shelves
+// together. Only run the channel predicate on actual feed lists.
+function stripAdditionalNode(value, depth, owner, nodeKey, removeAds, removeCard) {
   if (!value || typeof value !== 'object' || depth > 32) {
     return 0;
   }
@@ -505,15 +507,16 @@ function stripAdditionalNode(value, depth, owner, nodeKey) {
 
   if (Array.isArray(value)) {
     const beforeLength = value.length;
+    const feed = removeCard && FEED_LIST_KEY_SET.has(nodeKey);
 
     for (let index = value.length - 1; index >= 0; index -= 1) {
       const entry = value[index];
-      if (isAdditionalAdEntry(entry)) {
+      if ((removeAds && isAdditionalAdEntry(entry)) || (feed && removeCard(entry))) {
         value.splice(index, 1);
         adjustSelectionIndices(owner, index, value.length);
         changed = true;
       } else if (!isClearedLeafItem(entry)) {
-        const result = stripAdditionalNode(entry, depth + 1, null, null);
+        const result = stripAdditionalNode(entry, depth + 1, null, null, removeAds, removeCard);
         if (result & FLAG_CHANGED) {
           changed = true;
         }
@@ -543,7 +546,7 @@ function stripAdditionalNode(value, depth, owner, nodeKey) {
   for (const key in value) {
     if (!hasOwn(value, key)) continue;
 
-    if (AD_RENDERER_KEY_SET.has(key)) {
+    if (removeAds && AD_RENDERER_KEY_SET.has(key)) {
       delete value[key];
       changed = true;
       continue;
@@ -555,7 +558,7 @@ function stripAdditionalNode(value, depth, owner, nodeKey) {
     if (!child || typeof child !== 'object') continue;
 
     if (
-      (key === 'content' || key === 'header') &&
+      removeAds && (key === 'content' || key === 'header') &&
       isSingleChildAdHolder(child)
     ) {
       delete value[key];
@@ -568,7 +571,7 @@ function stripAdditionalNode(value, depth, owner, nodeKey) {
 
     const childOwner =
       Array.isArray(child) && primaryListKey === key ? value : null;
-    const result = stripAdditionalNode(child, depth + 1, childOwner, key);
+    const result = stripAdditionalNode(child, depth + 1, childOwner, key, removeAds, removeCard);
 
     if (result & FLAG_CHANGED) {
       changed = true;
@@ -605,7 +608,11 @@ function stripAdditionalNode(value, depth, owner, nodeKey) {
 // YouTube changes the nesting of browse and Shorts responses frequently. Remove
 // the matching renderer wherever it occurs instead of relying on one response path.
 export function stripAdditionalYouTubeAds(value, depth = 0) {
-  return Boolean(stripAdditionalNode(value, depth, null, null) & FLAG_CHANGED);
+  return Boolean(stripAdditionalNode(value, depth, null, null, true, null) & FLAG_CHANGED);
+}
+
+export function stripFeedCards(value, removeCard, removeAds = false) {
+  return Boolean(stripAdditionalNode(value, 0, null, null, removeAds, removeCard) & FLAG_CHANGED);
 }
 
 

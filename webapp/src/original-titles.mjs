@@ -134,7 +134,7 @@ const ALLOWED_VIDEO_CONTENT_TYPES = new Set([
 
 const SHORTS_ENTITY_ID_RE = /(?:^|-)([A-Za-z0-9_-]{11})$/;
 
-const TILE_CONTAINER_SELECTOR =
+export const TILE_CONTAINER_SELECTOR =
   'ytlr-tile-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytlr-reel-item-renderer';
 
 function extractEndpointVideoId(endpoint) {
@@ -184,7 +184,7 @@ function inspectRendererData(data) {
   return { decided: false, videoId: null };
 }
 
-function extractVideoIdFromElement(container, thumbOwnerFn) {
+export function extractVideoIdFromElement(container, thumbOwnerFn) {
   if (!container) {
     return null;
   }
@@ -600,7 +600,7 @@ function defaultRequestOembed({
               ? parsed.title.trim()
               : '';
           if (title) {
-            finish({ ok: true, status, title });
+            finish({ ok: true, status, title, authorUrl: parsed.author_url });
           } else {
             finish({
               ok: false,
@@ -777,7 +777,7 @@ export function createOembedClient(options) {
     // Promote on read for LRU eviction.
     cache.delete(videoId);
     cache.set(videoId, entry);
-    return { hit: true, title: entry.title };
+    return { hit: true, title: entry.title, authorUrl: entry.authorUrl };
   }
 
   function setCache(videoId, entry) {
@@ -898,7 +898,7 @@ export function createOembedClient(options) {
         if (result.ok && typeof result.title === 'string' && result.title.trim()) {
           const title = result.title.trim();
           rateLimitAttempts = 0;
-          setCache(item.videoId, { title, status: 'ok' });
+          setCache(item.videoId, { title, authorUrl: result.authorUrl, status: 'ok' });
           finishPending(item.videoId, title);
           pump();
           return;
@@ -943,6 +943,9 @@ export function createOembedClient(options) {
               queue.push(item);
             }
           } else {
+            // A visible card will be scanned again after this promise settles.
+            // Keep an exhausted request out of the queue like other failures.
+            setCache(item.videoId, { title: null, status: 'negative' });
             finishPending(item.videoId, null);
           }
           return;
@@ -1228,7 +1231,7 @@ export function installOriginalVideoTitles(options) {
   const trackedNodes = new Map();
   const selfMutatedNodes = new Set();
 
-  const client = createOembedClient({
+  const client = opts.client || createOembedClient({
     win: targetWin,
     isEnabled: () => enabled,
     maxConcurrent: opts.maxConcurrent,
@@ -1673,7 +1676,7 @@ export function installOriginalVideoTitles(options) {
 
     if (!enabled) {
       detachRuntime();
-      client.cancelPending();
+      if (!opts.client || !readConfig('enableAiSList')) client.cancelPending();
       unpatchResponseBridge();
       restoreAllTitles();
       return false;

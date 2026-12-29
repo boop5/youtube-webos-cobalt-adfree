@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "元の動画タイトル",
     hideYouTubeLogo: "YouTube ロゴを隠す",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "AI チャンネルを非表示にする（AiSList）",
+    aiSListHint: "変更は新たに読み込んだコンテンツに適用されます。",
     adblock: "広告をブロック",
     startupPage: "起動時のページ",
     startupPageHome: "ホーム",

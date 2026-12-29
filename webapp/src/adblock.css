@@ -20,3 +20,8 @@ html.ytaf-adblock-enabled ytd-rich-item-renderer:has(ytd-ad-slot-renderer) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* A late oEmbed result must not make the current D-pad selection invisible. */
+.ytaf-aislist-hidden:not(.zylon-focus):not(:focus) {
+  display: none !important;
+}

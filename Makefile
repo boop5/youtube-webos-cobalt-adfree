@@ -315,7 +315,7 @@ npm:
 		YTAF_DEBUG="$(WEBAPP_DEBUG)" npm run build -- --env production --optimization-minimize \
 	)
 
-$(WEBAPP_OUTPUT_STAMP): $(shell find webapp/src -type f) webapp/package.json webapp/package-lock.json webapp/webpack.config.js webapp/babel.config.js
+$(WEBAPP_OUTPUT_STAMP): $(shell find webapp/src webapp/data -type f) webapp/aislist-build.mjs webapp/package.json webapp/package-lock.json webapp/webpack.config.js webapp/babel.config.js
 	$(MAKE) docker-make.npm
 	rm -f webapp/.build-stamp.*
 	touch $@

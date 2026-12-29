@@ -17,7 +17,9 @@ import {
   readStoredMuteStartupSound
 } from './startup-sound-blocker.mjs';
 import { installDeepLinkHook } from './deep-link-hook.mjs';
-import { stripYouTubeAds, stripAdditionalYouTubeAds } from './ad-response-filter.mjs';
+import { stripYouTubeAds, stripAdditionalYouTubeAds, stripFeedCards } from './ad-response-filter.mjs';
+import { createAiSList } from './aislist.mjs';
+import { isListedId } from './aislist-ids.mjs';
 import { stripSponsoredQrCodePopups } from './sponsored-qr-code-block.mjs';
 import {
   HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
@@ -49,6 +51,8 @@ try {
 } catch (error) {
   console.warn('[ytaf queue] Could not initialize', error);
 }
+
+if (!window.__ytafAiSList) window.__ytafAiSList = createAiSList(isListedId);
 
 if (!window.__ytafPreloadExecuted) {
   window.__ytafPreloadExecuted = true;
@@ -283,13 +287,18 @@ if (!window.__ytafPreloadExecuted) {
           console.log('[ytaf preload] Shorts blocker removed response entries');
         }
 
-        if (configRead('enableAdBlock')) {
-          // Remove full ad entries first, before removing ad-specific properties.
-          const strippedEntries = stripAdditionalYouTubeAds(value);
-          const strippedFields = stripYouTubeAds(value);
-          if (strippedFields || strippedEntries) {
-            console.log('[ytaf preload] Removed YouTube ads');
-          }
+        const removeAds = configRead('enableAdBlock');
+        if (
+          configRead('enableAiSList') && !guideResponse && !value.playerResponse &&
+          isBrowseResponse(value)
+        ) {
+          stripFeedCards(value, window.__ytafAiSList.removeCard, removeAds);
+        } else if (removeAds) {
+          stripAdditionalYouTubeAds(value);
+        }
+        // Remove full entries first, before removing ad-specific properties.
+        if (removeAds && stripYouTubeAds(value)) {
+          console.log('[ytaf preload] Removed YouTube ads');
         }
         if (configRead('enableSponsoredQrCodeBlock')) {
           stripSponsoredQrCodePopups(value);

@@ -445,7 +445,7 @@ export function userScriptStartUI() {
   // The layout is the single source of truth for category and D-pad row order.
   // Optional native controls and their legacy alternatives share the same slot.
   const menuLayout = {
-    general: ['adblock', 'startupPage', 'autoLogin', 'muteStartupSound'],
+    general: ['adblock', 'aiSList', 'startupPage', 'autoLogin', 'muteStartupSound'],
     playback: ['quality', 'disableAv1', 'nonDolbyGain', 'autoSubtitles', 'visualizerAutoStart'],
     appearance: ['oledTheme', 'hideLogo', 'shorts', 'hideEndscreenCards', 'dislikes',
       'dearrow', 'dearrowOptions', 'originalVideoTitles', 'clock', 'clockOptions'],
@@ -504,6 +504,15 @@ export function userScriptStartUI() {
       text('adblock'),
       configRead('enableAdBlock'),
       callbackConfig('enableAdBlock')
+    )
+  );
+  registerSetting('aiSList',
+    checkboxTools.add(
+      '__aislist',
+      text('aiSList'),
+      configRead('enableAiSList'),
+      callbackConfig('enableAiSList'),
+      { hint: text('aiSListHint') }
     )
   );
   registerSetting('startupPage',

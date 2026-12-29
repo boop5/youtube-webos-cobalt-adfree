@@ -22,6 +22,8 @@ module.exports = async (env = {}) => {
   const enableDebugOverlay = truthy(process.env.YTAF_DEBUG || env.debug || env.ytafDebug);
   const { resolveAppVersion } = await import('./src/app-version.mjs');
   const appVersion = resolveAppVersion({ webappDir: __dirname });
+  const { packAiSList } = await import('./aislist-build.mjs');
+  const { ids, handles } = packAiSList();
 
   return [
     {
@@ -92,7 +94,9 @@ module.exports = async (env = {}) => {
       plugins: [
         new webpack.DefinePlugin({
           __YTAF_DEBUG__: JSON.stringify(enableDebugOverlay),
-          __YTAF_APP_VERSION__: JSON.stringify(appVersion)
+          __YTAF_APP_VERSION__: JSON.stringify(appVersion),
+          __YTAF_AISLIST_IDS__: JSON.stringify(ids),
+          __YTAF_AISLIST_HANDLES__: JSON.stringify(handles)
         }),
         new MiniCssExtractPlugin({
           chunkFilename: '[id].css'

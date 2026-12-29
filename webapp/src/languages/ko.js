@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "원래 동영상 제목",
     hideYouTubeLogo: "YouTube 로고 숨기기",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "AI 채널 숨기기 (AiSList)",
+    aiSListHint: "새로 불러온 콘텐츠부터 변경 사항이 적용됩니다.",
     adblock: "광고 차단",
     startupPage: "시작 페이지",
     startupPageHome: "홈",

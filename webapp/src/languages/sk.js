@@ -63,6 +63,8 @@ export default {
     originalVideoTitles: "Pôvodné názvy videí",
     hideYouTubeLogo: "Skryť logo YouTube",
     title: "YouTube webOS Cobalt AdFree",
+    aiSList: "Skryť kanály s AI obsahom (AiSList)",
+    aiSListHint: "Zmeny sa prejavia pri načítaní obsahu.",
     adblock: "Blokovať reklamy",
     startupPage: "Úvodná stránka",
     startupPageHome: "Domov",

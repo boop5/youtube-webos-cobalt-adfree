@@ -15,7 +15,9 @@ import { userScriptStartShortsBlockUI } from './shorts-block.js';
 import { userScriptStartSponsorBlock } from './sponsorblock.js';
 import { userScriptStartReturnYouTubeDislike } from './returnyoutubedislike.js';
 import { installDeArrow } from './dearrow.js';
-import { installOriginalVideoTitles } from './original-titles.mjs';
+import { createOembedClient, installOriginalVideoTitles } from './original-titles.mjs';
+import { installAiSListTiles } from './aislist-tiles.mjs';
+import { isListedHandle } from './aislist-handles.mjs';
 import { resetAutoLogin } from './auto-login.js';
 import { installQualityPreference } from './quality-preference.mjs';
 import { installAutoSubtitles } from './auto-subtitles.mjs';
@@ -125,11 +127,13 @@ export async function startUserScript() {
       installQueuePanel({ win: window, queue: window.__ytafVideoQueue, t: queueText });
     }
     installDeArrow();
-    installOriginalVideoTitles({
-      readConfig: configRead,
-      doc: document,
-      win: window
+    const client = createOembedClient({
+      win: window,
+      isEnabled: () => configRead('enableOriginalVideoTitles') || configRead('enableAiSList')
     });
+    const lookups = { readConfig: configRead, doc: document, win: window, client };
+    installOriginalVideoTitles(lookups);
+    installAiSListTiles({ ...lookups, isListedHandle });
     userScriptStartShortsBlockUI();
     userScriptStartSponsoredQrCodeUI();
     userScriptStartOledBlackTheme();
