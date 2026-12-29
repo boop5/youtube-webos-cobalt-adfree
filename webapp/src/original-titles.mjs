@@ -134,6 +134,8 @@ const ALLOWED_VIDEO_CONTENT_TYPES = new Set([
 
 const SHORTS_ENTITY_ID_RE = /(?:^|-)([A-Za-z0-9_-]{11})$/;
 
+const WATCH_HOST_SELECTOR =
+  'ytlr-video-title-tray, ytlr-video-description-header-renderer, ytlr-reel-player-header-renderer';
 const TILE_CONTAINER_SELECTOR =
   'ytlr-tile-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytlr-reel-item-renderer';
 
@@ -479,9 +481,7 @@ export function extractWatchTitleEntries(win, doc) {
   const entries = [];
   const seen = new Set();
 
-  const hosts = doc.querySelectorAll(
-    'ytlr-video-title-tray, ytlr-video-description-header-renderer, ytlr-reel-player-header-renderer'
-  );
+  const hosts = doc.querySelectorAll(WATCH_HOST_SELECTOR);
   for (let i = 0; i < hosts.length; i += 1) {
     const host = hosts[i];
     if (!host || typeof host.querySelectorAll !== 'function') {
@@ -1406,7 +1406,7 @@ export function installOriginalVideoTitles(options) {
     }
   }
 
-  function scan() {
+  function scan(changedTiles = null, includeWatch = true) {
     if (!enabled) {
       return;
     }
@@ -1416,8 +1416,8 @@ export function installOriginalVideoTitles(options) {
     const candidates = [];
     const seenTitleEls = new Set();
 
-    if (typeof targetDoc.querySelectorAll === 'function') {
-      const tiles = targetDoc.querySelectorAll(TILE_CONTAINER_SELECTOR);
+    if (changedTiles || typeof targetDoc.querySelectorAll === 'function') {
+      const tiles = changedTiles || targetDoc.querySelectorAll(TILE_CONTAINER_SELECTOR);
       for (let i = 0; i < tiles.length; i += 1) {
         const info = extractTileInfo(tiles[i], thumbOwnerFn);
         if (info && !seenTitleEls.has(info.titleEl)) {
@@ -1427,7 +1427,7 @@ export function installOriginalVideoTitles(options) {
       }
     }
 
-    const watchEntries = extractWatchTitleEntries(targetWin, targetDoc);
+    const watchEntries = includeWatch ? extractWatchTitleEntries(targetWin, targetDoc) : [];
     for (let i = 0; i < watchEntries.length; i += 1) {
       if (!seenTitleEls.has(watchEntries[i].titleEl)) {
         seenTitleEls.add(watchEntries[i].titleEl);
@@ -1514,31 +1514,44 @@ export function installOriginalVideoTitles(options) {
     }
   }
 
-  function scheduleScan() {
-    if (!enabled || scanTimer !== null || scanFrame !== null) {
-      return;
-    }
+  const dirtyTiles = new Set();
+  let watchDirty = false;
+  let fullScan = false;
+
+  function resetPending() {
+    dirtyTiles.clear();
+    watchDirty = false;
+    fullScan = false;
+  }
+
+  function scheduleScan(full = true) {
+    if (!enabled) return;
+    // Navigation and response updates supersede any queued local edits.
+    if (full) fullScan = true;
+    if (scanTimer !== null || scanFrame !== null) return;
     const run = () => {
       scanTimer = null;
       scanFrame = null;
-      scan();
+      const tiles = fullScan ? null : Array.from(dirtyTiles).filter(
+        (tile) => tile.isConnected !== false
+      );
+      const includeWatch = fullScan || watchDirty;
+      resetPending();
+      scan(tiles, includeWatch);
+    };
+    const nextFrame = () => {
+      scanTimer = null;
+      if (!enabled) return;
+      if (requestFrame) {
+        scanFrame = requestFrame(run);
+      } else {
+        run();
+      }
     };
     if (scanDebounceMs > 0) {
-      scanTimer = setTimer(() => {
-        scanTimer = null;
-        if (!enabled) {
-          return;
-        }
-        if (requestFrame) {
-          scanFrame = requestFrame(run);
-        } else {
-          scan();
-        }
-      }, scanDebounceMs);
-    } else if (requestFrame) {
-      scanFrame = requestFrame(run);
+      scanTimer = setTimer(nextFrame, scanDebounceMs);
     } else {
-      scan();
+      nextFrame();
     }
   }
 
@@ -1553,24 +1566,41 @@ export function installOriginalVideoTitles(options) {
     }
   }
 
-  function handleMutations(records) {
-    if (!enabled || !records || !records.length) {
-      return;
+  const titleHosts = TILE_CONTAINER_SELECTOR + ', ' + WATCH_HOST_SELECTOR;
+
+  function markHost(host) {
+    if (host.matches(TILE_CONTAINER_SELECTOR)) {
+      dirtyTiles.add(host);
+    } else {
+      watchDirty = true;
     }
+  }
+
+  function handleMutations(records) {
+    if (!enabled || fullScan || !records) return;
     for (let i = 0; i < records.length; i += 1) {
       const record = records[i];
-      if (!record || !record.target) {
-        continue;
+      const target = record && record.target;
+      if (!target || selfMutatedNodes.has(target) || isOwnSettingsContainer(target)) continue;
+      if (!record.addedNodes || typeof target.closest !== 'function' ||
+          typeof target.matches !== 'function') {
+        scheduleScan();
+        return;
       }
-      if (selfMutatedNodes.has(record.target)) {
-        continue;
+      const owner = target.closest(titleHosts);
+      if (owner) markHost(owner);
+      // A new shelf may contain many tiles. Never search its unchanged siblings.
+      const added = record.addedNodes;
+      for (let j = 0; j < added.length; j += 1) {
+        const node = added[j];
+        if (node.nodeType !== 1) continue;
+        if (node.matches(titleHosts)) markHost(node);
+        if (!node.firstElementChild) continue;
+        const hosts = node.querySelectorAll(titleHosts);
+        for (let k = 0; k < hosts.length; k += 1) markHost(hosts[k]);
       }
-      if (isOwnSettingsContainer(record.target)) {
-        continue;
-      }
-      scheduleScan();
-      return;
     }
+    if (dirtyTiles.size || watchDirty) scheduleScan(false);
   }
 
   function handleKeydown() {
@@ -1618,7 +1648,7 @@ export function installOriginalVideoTitles(options) {
       });
     }
 
-    if (typeof targetDoc.addEventListener === 'function') {
+    if (!observer && typeof targetDoc.addEventListener === 'function') {
       targetDoc.addEventListener('keydown', handleKeydown, true);
     }
     if (targetWin && typeof targetWin.addEventListener === 'function') {
@@ -1640,6 +1670,7 @@ export function installOriginalVideoTitles(options) {
 
   function detachRuntime() {
     clearScheduledScan();
+    resetPending();
     if (observer) {
       observer.disconnect();
       observer = null;

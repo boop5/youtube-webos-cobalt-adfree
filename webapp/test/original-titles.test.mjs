@@ -1794,3 +1794,61 @@ test('InnerTube Shorts response patching handles lockupViewModel, tileRenderer, 
 
 
 
+
+test('player churn skips scans, shelf and tile changes batch locally, navigation wins', async () => {
+  const clock = createFakeClock();
+  const env = createDomEnvironment({ config: { enableOriginalVideoTitles: true } });
+  let queries = 0;
+  const query = env.doc.querySelectorAll;
+  env.doc.querySelectorAll = (sel) => {
+    queries++;
+    return query(sel);
+  };
+  const controller = installOriginalVideoTitles({
+    readConfig: (key) => env.state[key],
+    doc: env.doc,
+    win: env.win,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+    requestOembed(_url, { videoId }) {
+      return {
+        promise: Promise.resolve({ ok: true, status: 200, title: videoId }),
+        abort() {}
+      };
+    }
+  });
+  const observer = env.getActiveObservers()[0];
+  const player = { closest: () => null, matches: () => false };
+  queries = 0;
+  for (let i = 0; i < 100; i++) {
+    observer.trigger([{ target: player, addedNodes: [{ nodeType: 3 }] }]);
+    env.doc.dispatchEvent({ type: 'keydown' });
+    clock.advance(150);
+  }
+  assert.equal(queries, 0);
+
+  const tiles = ['firstVid001', 'otherVid002'].map((videoId) => {
+    const tile = createFakeTile({ videoId, title: 'Translated' });
+    tile.matches = (sel) => sel.includes(tile.localName);
+    tile.closest = (sel) => tile.matches(sel) ? tile : null;
+    return tile;
+  });
+  env.tiles.push(...tiles);
+  const shelf = {
+    nodeType: 1, matches: () => false, firstElementChild: tiles[0],
+    querySelectorAll: () => [tiles[0]]
+  };
+  observer.trigger([{ target: player, addedNodes: [shelf] }]);
+  observer.trigger([{ target: tiles[1], addedNodes: [{ nodeType: 3 }] }]);
+  assert.equal(clock.pendingCount(), 1);
+  clock.advance(150);
+  await flushMicrotasks();
+  assert.equal(queries, 0);
+  assert.deepEqual(tiles.map((tile) => tile._titleEl.textContent), ['firstVid001', 'otherVid002']);
+
+  observer.trigger([{ target: tiles[0], addedNodes: [] }]);
+  env.win.dispatchEvent({ type: 'hashchange' });
+  clock.advance(150);
+  assert.ok(queries > 0);
+  controller.dispose();
+});
