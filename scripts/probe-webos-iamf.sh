@@ -28,19 +28,24 @@ done
 printf '\n%s\n' '=== Native player and codec library strings ==='
 # Retail firmware usually has no strings(1), so split binaries with tr instead.
 scanned=0
+scan_binary() {
+  [ -f "$1" ] && [ -r "$1" ] && [ ! -L "$1" ] || return 0
+  scanned=$((scanned + 1))
+  hits=$(tr -c ' -~' '\n' < "$1" | grep -iE 'iamf|iacb|eclipsa|opusInfo' | cut -c 1-400 | head -n 40)
+  [ -z "$hits" ] || printf '\n--- %s ---\n%s\n' "$1" "$hits"
+}
 for d in /usr/lib /usr/lib64 /lib /lib64 /usr/lib/gstreamer-1.0 /usr/lib64/gstreamer-1.0; do
   # Skip symlinked directories and files to reduce duplicate results.
   [ -d "$d" ] && [ ! -L "$d" ] || continue
-  for f in "$d"/libplayerAPIs.so* "$d"/lib*[Ss]tarfish*.so* "$d"/lib*cbe*.so* "$d"/lib*iamf*.so* "$d"/lib*IAMF*.so* "$d"/lib*media*pipeline*.so* "$d"/libgst*decproxy*.so*; do
-    [ -f "$f" ] && [ -r "$f" ] && [ ! -L "$f" ] || continue
-    scanned=$((scanned + 1))
-    hits=$(tr -c ' -~' '\n' < "$f" | grep -iE 'iamf|iacb|eclipsa' | cut -c 1-400 | head -n 40)
-    if [ -n "$hits" ]; then
-      printf '\n--- %s ---\n%s\n' "$f" "$hits"
-    fi
+  for f in "$d"/libplayerAPIs.so* "$d"/lib*[Ss]tarfish*.so* "$d"/lib*cbe*.so* "$d"/lib*iamf*.so* "$d"/lib*IAMF*.so* "$d"/lib*media*pipeline*.so* "$d"/libpf-*.so* "$d"/libmedia-resource-calculator.so* "$d"/libumi.so* "$d"/libgstlgaudiodec.so "$d"/libgstomx.so "$d"/libgst*decproxy*.so*; do
+    scan_binary "$f"
   done
 done
-printf 'Libraries scanned: %s\n' "$scanned"
+# This process parses the native Load message, so it may name the codec token.
+for f in /usr/bin/starfish-media-pipeline /usr/sbin/starfish-media-pipeline; do
+  scan_binary "$f"
+done
+printf 'Binaries scanned: %s\n' "$scanned"
 
 printf '\n%s\n' '=== GStreamer IAMF elements (if available) ==='
 if command -v gst-inspect-1.0 >/dev/null 2>&1; then
