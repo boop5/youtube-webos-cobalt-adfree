@@ -36,6 +36,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/release.json"
           python3 - "$RUNNER_TEMP/release.json" <<'PY'
           import json
+          import os
           from pathlib import Path
           import re
           import sys
@@ -58,7 +59,7 @@ jobs:
               raise SystemExit("Release IPK is missing a valid SHA-256 digest")
           if not isinstance(asset.get("size"), int) or asset["size"] <= 0:
               raise SystemExit("Invalid IPK file size")
-          repo = "RF1705/youtube-webos-cobalt-adfree"
+          repo = os.environ["GITHUB_REPOSITORY"]
           expected_url = f"https://github.com/{repo}/releases/download/{tag}/{package_name}"
           if asset.get("browser_download_url") != expected_url:
               raise SystemExit("Unexpected IPK asset URL")
@@ -66,7 +67,7 @@ jobs:
               "id": "youtube.leanback.v4",
               "version": version,
               "type": "native",
-              "title": "YouTube Cobalt AdFree",
+              "title": "YouTube Cobalt AdFree + AiSList",
               "iconUri": f"https://raw.githubusercontent.com/{repo}/main/assets/largeIcon.png",
               "sourceUrl": f"https://github.com/{repo}",
               "rootRequired": False,

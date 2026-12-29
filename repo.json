@@ -2,22 +2,22 @@
   "packages": [
     {
       "id": "youtube.leanback.v4",
-      "title": "YouTube Cobalt AdFree",
-      "shortDescription": "YouTube TV with ad blocking and SponsorBlock support.",
-      "iconUri": "https://raw.githubusercontent.com/RF1705/youtube-webos-cobalt-adfree/main/assets/largeIcon.png",
+      "title": "YouTube Cobalt AdFree + AiSList",
+      "shortDescription": "YouTube for LG TVs with AiSList channel filtering, ad blocking and SponsorBlock.",
+      "iconUri": "https://raw.githubusercontent.com/boop5/youtube-webos-cobalt-adfree/main/assets/largeIcon.png",
       "manifest": {
         "id": "youtube.leanback.v4",
-        "version": "3.2.2",
+        "version": "3.2.3",
         "type": "native",
-        "title": "YouTube Cobalt AdFree",
-        "iconUri": "https://raw.githubusercontent.com/RF1705/youtube-webos-cobalt-adfree/main/assets/largeIcon.png",
-        "sourceUrl": "https://github.com/RF1705/youtube-webos-cobalt-adfree",
+        "title": "YouTube Cobalt AdFree + AiSList",
+        "iconUri": "https://raw.githubusercontent.com/boop5/youtube-webos-cobalt-adfree/main/assets/largeIcon.png",
+        "sourceUrl": "https://github.com/boop5/youtube-webos-cobalt-adfree",
         "rootRequired": false,
-        "ipkUrl": "https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/download/v3.2.2/youtube.leanback.v4_3.2.2_arm.ipk",
+        "ipkUrl": "https://github.com/boop5/youtube-webos-cobalt-adfree/releases/download/v3.2.3/youtube.leanback.v4_3.2.3_arm.ipk",
         "ipkHash": {
-          "sha256": "d84c4dbafdaa54abd9bc172d6824241f15c1d3cf011516bf30f4613cfc824c3f"
+          "sha256": "a6c9d57f279d2a4948ab20c96a89529887272e5c814826dc16af39c0e5d524a0"
         },
-        "ipkSize": 18642466
+        "ipkSize": 20781568
       }
     }
   ]

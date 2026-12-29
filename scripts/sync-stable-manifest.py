@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import urllib.request
 
-REPO = "RF1705/youtube-webos-cobalt-adfree"
+REPO = "boop5/youtube-webos-cobalt-adfree"
 PACKAGE_ID = "youtube.leanback.v4"
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 ASSET_RE = re.compile(r"^youtube\.leanback\.v4_(\d+\.\d+\.\d+)_arm\.ipk$")

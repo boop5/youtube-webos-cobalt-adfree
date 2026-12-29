@@ -1,10 +1,30 @@
-# YouTube webOS Cobalt AdFree
+# YouTube Cobalt AdFree + AiSList for LG webOS TVs
 
-[![CI](https://github.com/RF1705/youtube-webos-cobalt-adfree/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RF1705/youtube-webos-cobalt-adfree/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/RF1705/youtube-webos-cobalt-adfree?label=latest%20release)](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/RF1705/youtube-webos-cobalt-adfree/total?label=downloads)](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases)
+[![Latest release](https://img.shields.io/github/v/release/boop5/youtube-webos-cobalt-adfree?label=latest%20release)](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/boop5/youtube-webos-cobalt-adfree/total?label=downloads)](https://github.com/boop5/youtube-webos-cobalt-adfree/releases)
 
-Unofficial Cobalt-based YouTube modification for LG webOS TVs with ad blocking and SponsorBlock support.
+This fork adds [AiSList](https://github.com/Override92/AiSList) channel filtering to [RF1705’s YouTube Cobalt AdFree v3.2.2](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/tag/v3.2.2). It uses the original TV package ID, so installing the fork replaces the existing YouTube or AdFree app.
+
+## Install with Glasshouse
+
+1. Open **Apps → Catalog** in the [Glasshouse dashboard](https://rorygallagher2024.github.io/glasshouse/dashboard/apps/#other-app-catalogs). Enable **Install app from a URL or file** and approve it on the TV if prompted.
+2. Under **Other app catalogs**, paste the following address and choose **Add catalog**.
+
+   ```text
+   https://raw.githubusercontent.com/boop5/youtube-webos-cobalt-adfree/main/repo.json
+   ```
+
+3. Choose **Update** or **Install** on **YouTube Cobalt AdFree + AiSList** and confirm the replacement. For future updates, choose this fork’s catalog. Installing a release from the original catalog replaces the fork.
+
+For a one-time installation you can also use the TV IPK from the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest) in **Install app from a URL or file**.
+
+## AiSList
+
+Filtering starts enabled, including on existing profiles. Use **GREEN → General → Hide AI channels (AiSList)** to change it independently of ad blocking. In German, use **GRÜN → Allgemein → KI-Kanäle ausblenden (AiSList)**. Reopen a feed to refresh its contents.
+
+The filter checks channel IDs on video and channel cards in feeds, search and recommendations. For visible videos without an identified channel, it requests the public author URL from YouTube oEmbed and checks the channel ID or handle locally. It shares requests and a session cache with Original video titles. No viewing data goes to AiSList. A card can briefly appear while a lookup runs, and cards without a resolvable owner stay visible. Direct playback, including casting, remains available.
+
+The TV package includes the high-confidence blocklists from [Override92 and the AiSList community](https://github.com/Override92/AiSList/tree/99b3d7566462be12742dbf8cbe9418374f357d68/AiSList), retrieved on 2026-12-29. The separate warnlist is excluded. List updates ship with new packages. The list data is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [source and changes](LICENSES/AiSList.txt).
 
 The app runs on **Cobalt 25 LTS (25.lts.60) / Starboard 14**. Press **GREEN** on your LG remote to open settings.
 
@@ -14,7 +34,7 @@ The app runs on **Cobalt 25 LTS (25.lts.60) / Starboard 14**. Press **GREEN** on
 
 ![YouTube playback with SponsorBlock segments and dislike counts](docs/images/playback.webp)
 
-## What's new in v3.2.2
+## Upstream changes in v3.2.2
 
 - **Startup crash fixed** — On some webOS TVs, versions 3.1.0 to 3.2.1 closed a few seconds after launch because the TV's own Widevine library crashed ([#280](https://github.com/RF1705/youtube-webos-cobalt-adfree/issues/280)). The Widevine check now runs in a separate process, so the app keeps running. DRM-protected videos remain unavailable on those TVs.
 
@@ -28,6 +48,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 ## Features
 
 - YouTube for LG webOS TVs
+- [AiSList channel filtering](#aislist)
 - Advertisement blocking
 - SponsorBlock with per-channel exceptions
 - Experimental [Widevine DRM playback](#widevine-drm) on supported devices
@@ -135,20 +156,16 @@ You can turn off each lookup in the **GREEN** menu.
 | SponsorBlock | On | The first 4 characters of a hash of the video ID, not the ID itself |
 | Return YouTube Dislike | On | The video ID |
 | DeArrow | Off | The video ID |
+| AiSList fallback (YouTube oEmbed) | On | Video URL for visible videos without channel data |
 | Original video titles (YouTube oEmbed) | Off | The video URL containing the video ID |
 
 ## Installation
 
 Install the stable `.ipk` using Homebrew Channel, webOS Device Manager, `ares-cli`, or the webOS app install service on rooted devices.
 
-On the [latest stable release](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/latest), open **Assets** and choose the file for your device.
+Choose `youtube.leanback.v4_<version>_arm.ipk` in the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest). This fork publishes the LG TV build.
 
-| Device | Package name |
-| --- | --- |
-| LG webOS TV | `youtube.leanback.v4_<version>_arm.ipk` |
-| LG webOS projector | `youtube.leanback.v4-pjtr_<version>_arm.ipk` |
-
-Both variants use the same Cobalt runtime. The TV package uses the original `youtube.leanback.v4` application id to preserve YouTube sign-in and phone pairing compatibility. Installing it replaces the official YouTube application.
+The TV package uses the original `youtube.leanback.v4` application id to preserve YouTube sign-in and phone pairing compatibility. Installing it replaces the official YouTube application.
 
 > **Storage migration and downgrade warning (v3.0.1 onward):** Cobalt now uses
 > `APPDIR/storage/` on both rooted and Developer Mode installations. On launch,
@@ -166,10 +183,10 @@ Both variants use the same Cobalt runtime. The TV package uses the original `you
 Add the following custom repository in Homebrew Channel:
 
 ```text
-https://raw.githubusercontent.com/RF1705/youtube-webos-cobalt-adfree/main/repo.json
+https://raw.githubusercontent.com/boop5/youtube-webos-cobalt-adfree/main/repo.json
 ```
 
-The stable Homebrew Channel entry is automatically synchronized when a new stable release is published. Do not install this package alongside another Homebrew package using the same `youtube.leanback.v4` application id.
+Do not install this package alongside another Homebrew package using the same `youtube.leanback.v4` application id.
 
 ### webOS 4 preinstalled YouTube (squashfs overlay)
 
@@ -204,7 +221,7 @@ If YouTube was registered before updating, run the disable command first, then t
 Clone the repository:
 
 ```sh
-git clone https://github.com/RF1705/youtube-webos-cobalt-adfree.git
+git clone https://github.com/boop5/youtube-webos-cobalt-adfree.git
 cd youtube-webos-cobalt-adfree
 ```
 
@@ -216,13 +233,34 @@ Relevant build scripts include:
 - `scripts/package-starterless-cobalt.sh` — creates the application package
 - `scripts/build-sdl-webos-docker.sh` — builds the SDL webOS platform dependency
 
+### Rebuild this TV release with the upstream runtime
+
+On Linux with Node.js 24, Python 3, jq, curl and dpkg, run these commands from the repository root. The checksum pins the original v3.2.2 TV runtime. The packaging script replaces the injected web assets and keeps the original executable, libraries and notices.
+
+```sh
+set -e
+mkdir -p downloads
+curl -fL https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/download/v3.2.2/youtube.leanback.v4_3.2.2_arm.ipk -o downloads/upstream.ipk
+echo 'd84c4dbafdaa54abd9bc172d6824241f15c1d3cf011516bf30f4613cfc824c3f  downloads/upstream.ipk' | sha256sum -c -
+dpkg-deb -x downloads/upstream.ipk downloads/runtime
+npm ci --ignore-scripts
+npm --prefix webapp ci --ignore-scripts
+npm --prefix webapp test
+npm --prefix webapp run lint
+YTAF_APP_VERSION="$(jq -r .version starterless-cobalt/appinfo.json)" npm --prefix webapp run build -- --env production --optimization-minimize
+app="$PWD/downloads/runtime/usr/palm/applications/youtube.leanback.v4"
+COBALT_BUILD_DIR="$app" COBALT_RUNTIME_DIR="$app/lib" scripts/package-starterless-cobalt.sh
+```
+
+To refresh AiSList for a future release, replace both files in `webapp/data/` from the same upstream revision, update the source links in `LICENSES/AiSList.txt`, and bump the package version. The build validates the snapshots. Run the tests and package again before publishing.
+
 ### Build with GitHub Actions
 
 The native runtime and application package are built in two separate manual workflows:
 
-1. Run [Build starterless Cobalt](https://github.com/RF1705/youtube-webos-cobalt-adfree/actions/workflows/build-starterless-cobalt.yml). Select the source branch, upstream Cobalt ref (default: `25.lts.60`), build type (`devel` or `gold`) and compiler parallelism.
+1. Run [Build starterless Cobalt](https://github.com/boop5/youtube-webos-cobalt-adfree/actions/workflows/build-starterless-cobalt.yml). Select the source branch, upstream Cobalt ref (default: `25.lts.60`), build type (`devel` or `gold`) and compiler parallelism.
 2. After the build succeeds, copy its GitHub Actions run ID.
-3. Run [Package starterless Cobalt IPK](https://github.com/RF1705/youtube-webos-cobalt-adfree/actions/workflows/package-starterless-ipk.yml) on the intended packaging branch, preferably the same source revision, and enter the run ID as `cobalt_run_id`. Optionally specify the package version; otherwise the version from `starterless-cobalt/appinfo.json` is used.
+3. Run [Package starterless Cobalt IPK](https://github.com/boop5/youtube-webos-cobalt-adfree/actions/workflows/package-starterless-ipk.yml) on the intended packaging branch, preferably the same source revision, and enter the run ID as `cobalt_run_id`. Optionally specify the package version; otherwise the version from `starterless-cobalt/appinfo.json` is used.
 4. Download the generated IPK from the packaging workflow's artifacts.
 
 The packaging workflow verifies the runtime archive checksum before packaging. The original build artifact must still be available.
@@ -244,7 +282,7 @@ npm test
 
 Compatibility depends on the webOS version, TV platform, firmware and Cobalt/Starboard runtime. Not every older webOS model has been verified with Cobalt 25. Native Screen Off and Dolby output also depend on device capabilities, firmware and permissions. Dolby Atmos remains experimental.
 
-Please use the [issue tracker](https://github.com/RF1705/youtube-webos-cobalt-adfree/issues) for compatibility reports and include your device model, webOS version, app version and relevant playback details (codec, HDR or audio format).
+Before reporting a compatibility problem upstream, verify that it also occurs with the original RF1705 release.
 
 ## License
 
