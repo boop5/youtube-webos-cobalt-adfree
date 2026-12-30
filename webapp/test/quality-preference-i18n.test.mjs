@@ -141,6 +141,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
   const configValues = {
     enableAdBlock: true,
     enableAiSList: true,
+    hideMembersOnlyVideos: true,
     startupPage: 'home',
     muteStartupSound: false,
     qualityPreference: initialQualityPreference,
@@ -520,6 +521,26 @@ test('AiSList can be toggled independently of ad blocking with the remote', () =
   assert.equal(ui.getConfig('enableAdBlock'), true);
   ui.key('Enter', 13);
   assert.equal(ui.getConfig('enableAiSList'), true);
+});
+
+test('the remote can toggle members-only videos independently in General', () => {
+  const ui = renderUiForLocale(['de-DE']);
+  ui.key('Green', 404);
+  ui.key('ArrowRight', 39);
+  ui.key('ArrowDown', 40);
+  ui.key('ArrowDown', 40);
+  const control = ui.active();
+  assert.equal(control.id, '__hide_members_only_videos');
+  const [label, hint] = control.parentElement.children[1].children;
+  assert.equal(label.textContent, 'Videos nur für Mitglieder ausblenden');
+  assert.match(hint.textContent, /neu geladen/);
+  assert.ok(control.hasAttribute('checked'));
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('hideMembersOnlyVideos'), false);
+  assert.equal(ui.getConfig('enableAiSList'), true);
+  assert.equal(ui.getConfig('enableAdBlock'), true);
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('hideMembersOnlyVideos'), true);
 });
 
 test('pointer selects categories and toggles existing settings', () => {
@@ -1025,7 +1046,8 @@ test('green menu groups all settings in the intended DOM and D-pad order', () =>
     const focusIds = page => ui.getElement('__ytaf_page_' + page)
       .querySelectorAll('[tabindex]').filter(row => row.tabIndex > 0).map(row => row.id);
     assert.deepEqual(focusIds('general'), [
-      '__adblock', '__aislist', '__startup_page', '__auto_login', '__mute_startup_sound'
+      '__adblock', '__aislist', '__hide_members_only_videos', '__startup_page',
+      '__auto_login', '__mute_startup_sound'
     ]);
     assert.deepEqual(focusIds('playback'), [
       '__quality_preference', '__disable_av1', ...(native ? ['__non_dolby_gain'] : []),

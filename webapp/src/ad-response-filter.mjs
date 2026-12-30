@@ -497,7 +497,7 @@ function adjustSelectionIndices(owner, removedIndex, newLength) {
 }
 
 // Share the list walk so multiple filters repair TV focus and empty shelves
-// together. Only run the channel predicate on actual feed lists.
+// together. Only run card filters on actual feed lists.
 function stripAdditionalNode(value, depth, owner, nodeKey, removeAds, removeCard) {
   if (!value || typeof value !== 'object' || depth > 32) {
     return 0;

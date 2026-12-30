@@ -18,6 +18,12 @@ This fork adds [AiSList](https://github.com/Override92/AiSList) channel filterin
 
 For a one-time installation you can also use the TV IPK from the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest) in **Install app from a URL or file**.
 
+## Members-only videos
+
+The app hides videos marked **Members only** in newly loaded feeds, search results and recommendations by default. To show them, turn off **GREEN → General → Hide members-only videos** (**GRÜN → Allgemein → Videos nur für Mitglieder ausblenden** in German) and reopen the feed.
+
+The filter reads the video card locally. It makes no extra requests and applies even to channels you support. Videos without a membership marker stay visible. Direct links and casting still work.
+
 ## AiSList
 
 Filtering starts enabled, including on existing profiles. Use **GREEN → General → Hide AI channels (AiSList)** to change it independently of ad blocking. In German, use **GRÜN → Allgemein → KI-Kanäle ausblenden (AiSList)**. Reopen a feed to refresh its contents.
@@ -49,6 +55,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 
 - YouTube for LG webOS TVs
 - [AiSList channel filtering](#aislist)
+- [Hide members-only videos](#members-only-videos)
 - Advertisement blocking
 - SponsorBlock with per-channel exceptions
 - Experimental [Widevine DRM playback](#widevine-drm) on supported devices

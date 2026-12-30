@@ -18,6 +18,7 @@ import {
 } from './startup-sound-blocker.mjs';
 import { installDeepLinkHook } from './deep-link-hook.mjs';
 import { stripYouTubeAds, stripAdditionalYouTubeAds, stripFeedCards } from './ad-response-filter.mjs';
+import { isMembersOnlyVideo } from './feed-card.mjs';
 import { createAiSList } from './aislist.mjs';
 import { isListedId } from './aislist-ids.mjs';
 import { stripSponsoredQrCodePopups } from './sponsored-qr-code-block.mjs';
@@ -288,11 +289,16 @@ if (!window.__ytafPreloadExecuted) {
         }
 
         const removeAds = configRead('enableAdBlock');
+        const filterChannels = configRead('enableAiSList');
+        const hideMembersOnly = configRead('hideMembersOnlyVideos');
         if (
-          configRead('enableAiSList') && !guideResponse && !value.playerResponse &&
+          (filterChannels || hideMembersOnly) && !guideResponse && !value.playerResponse &&
           isBrowseResponse(value)
         ) {
-          stripFeedCards(value, window.__ytafAiSList.removeCard, removeAds);
+          const removeCard = entry =>
+            (hideMembersOnly && isMembersOnlyVideo(entry)) ||
+            (filterChannels && window.__ytafAiSList.removeCard(entry));
+          stripFeedCards(value, removeCard, removeAds);
         } else if (removeAds) {
           stripAdditionalYouTubeAds(value);
         }

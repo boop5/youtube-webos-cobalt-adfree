@@ -40,6 +40,19 @@ test('AiSList defaults on for new and existing profiles and remembers opting out
   assert.equal(load(storage).configRead('enableAiSList'), false);
 });
 
+test('members-only filtering defaults on and remembers the choice across upgrades and restarts', () => {
+  assert.equal(load({}).configRead('hideMembersOnlyVideos'), true);
+  const storage = { [KEY]: JSON.stringify({ enableAiSList: false, enableAdBlock: false }) };
+  const settings = load(storage);
+  assert.equal(settings.configRead('hideMembersOnlyVideos'), true);
+  settings.configWrite('hideMembersOnlyVideos', false);
+  const restored = load(storage);
+  assert.equal(restored.configRead('hideMembersOnlyVideos'), false);
+  assert.equal(restored.configRead('enableAiSList'), false);
+  restored.configWrite('hideMembersOnlyVideos', true);
+  assert.equal(load(storage).configRead('hideMembersOnlyVideos'), true);
+});
+
 test('a failing localStorage write keeps the setting for the session', () => {
   const storage = new Proxy({}, {
     set() {

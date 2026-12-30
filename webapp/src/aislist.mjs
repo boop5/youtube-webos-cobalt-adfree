@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { feedCard } from './feed-card.mjs';
+
 const CHANNEL_ID = /^UC[\w-]{22}$/;
 const VIDEO_ID = /^[\w-]{11}$/;
-const CARD_TYPES = new Set([
-  'TILE_CONTENT_TYPE_VIDEO', 'TILE_CONTENT_TYPE_SHORT', 'TILE_CONTENT_TYPE_SHORTS',
-  'TILE_CONTENT_TYPE_CHANNEL', 'LOCKUP_CONTENT_TYPE_VIDEO', 'LOCKUP_CONTENT_TYPE_SHORT',
-  'LOCKUP_CONTENT_TYPE_SHORTS', 'LOCKUP_CONTENT_TYPE_CHANNEL'
-]);
 
 function validChannel(id) {
   return typeof id === 'string' && CHANNEL_ID.test(id);
@@ -95,12 +92,8 @@ export function createAiSList(isListedId) {
   }
 
   function removeCard(entry) {
-    const item = entry?.richItemRenderer?.content || entry;
-    if (!item) return false;
-    const card = item.tileRenderer || item.lockupViewModel || item.videoRenderer ||
-      item.gridVideoRenderer || item.compactVideoRenderer || item.channelRenderer ||
-      item.gridChannelRenderer || item.shortsLockupViewModel || item.reelItemRenderer;
-    if (!card || (card.contentType && !CARD_TYPES.has(card.contentType))) return false;
+    const card = feedCard(entry, true);
+    if (!card) return false;
     const videoId = videoIdOf(card);
     const owner = cardOwner(card);
     if (owner) return remember(videoId, owner) === true;

@@ -462,7 +462,7 @@ export function userScriptStartUI() {
   // The layout is the single source of truth for category and D-pad row order.
   // Optional native controls and their legacy alternatives share the same slot.
   const menuLayout = {
-    general: ['adblock', 'aiSList', 'startupPage', 'autoLogin', 'muteStartupSound'],
+    general: ['adblock', 'aiSList', 'hideMembersOnlyVideos', 'startupPage', 'autoLogin', 'muteStartupSound'],
     playback: ['quality', 'disableAv1', 'nonDolbyGain', 'autoSubtitles', 'visualizerAutoStart'],
     appearance: ['oledTheme', 'hideLogo', 'shorts', 'hideEndscreenCards', 'dislikes',
       'dearrow', 'dearrowOptions', 'originalVideoTitles', 'clock', 'clockOptions'],
@@ -531,7 +531,16 @@ export function userScriptStartUI() {
       text('aiSList'),
       configRead('enableAiSList'),
       callbackConfig('enableAiSList'),
-      { hint: text('aiSListHint') }
+      { hint: text('feedFilterHint') }
+    )
+  );
+  registerSetting('hideMembersOnlyVideos',
+    checkboxTools.add(
+      '__hide_members_only_videos',
+      text('hideMembersOnlyVideos'),
+      configRead('hideMembersOnlyVideos'),
+      callbackConfig('hideMembersOnlyVideos'),
+      { hint: text('feedFilterHint') }
     )
   );
   registerSetting('startupPage',

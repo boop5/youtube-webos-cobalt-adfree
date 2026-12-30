@@ -5,6 +5,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import * as adFilters from '../src/ad-response-filter.mjs';
 import { createAiSList } from '../src/aislist.mjs';
+import { isMembersOnlyVideo } from '../src/feed-card.mjs';
 import * as shortsFilters from '../src/shorts-response-filter.mjs';
 import { rememberChannel } from '../src/sponsorblock-policy.mjs';
 import { HIDE_ENDSCREEN_CARDS_CONFIG_KEY } from '../src/endscreen-cards-block.mjs';
@@ -25,15 +26,26 @@ const kept = tile('bbbbbbbbbbb', { channelId: other });
 const shelf = (items) => ({
   shelfRenderer: { content: { horizontalListRenderer: { items } } }
 });
+const memberBadge = { metadataBadgeRenderer: { style: 'BADGE_STYLE_TYPE_MEMBERS_ONLY' } };
+const membersTile = { tileRenderer: {
+  contentType: 'TILE_CONTENT_TYPE_VIDEO',
+  metadata: { tileMetadataRenderer: { lines: [{ lineRenderer: { items: [
+    { lineItemRenderer: { text: { simpleText: 'Channel' } } },
+    { lineItemRenderer: { badge: memberBadge } }
+  ] } }] } }
+} };
 const source = readFileSync(new URL('../src/adblock-preload.js', import.meta.url), 'utf8');
 
 // Use the real property and JSON hooks in an isolated realm, with synthetic IDs.
 function preload(window = {}) {
-  const config = { enableAiSList: true, enableShorts: true, enableAdBlock: false };
+  const config = {
+    enableAiSList: true, hideMembersOnlyVideos: true, enableShorts: true, enableAdBlock: false
+  };
   const context = vm.createContext({
     ...adFilters,
     ...shortsFilters,
     createAiSList,
+    isMembersOnlyVideo,
     isListedId: (id) => id === listed,
     rememberChannel,
     HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
@@ -116,9 +128,40 @@ test('pagination keeps continuation tokens, skips empty shelves and repairs both
   assert.deepEqual(action.continuationItems[1], kept);
 });
 
+test('members-only tiles without watch endpoints are removed before TV focus is assigned', async () => {
+  const initial = { contents: { sectionListRenderer: {
+    selectedIndex: 1, contents: [shelf([membersTile]), shelf([membersTile, kept])]
+  } } };
+  const { window } = preload({ ytInitialData: initial });
+  assert.deepEqual(window.ytInitialData.contents.sectionListRenderer,
+    { selectedIndex: 0, contents: [shelf([kept])] });
+  const video = { videoRenderer: { badges: [memberBadge] } };
+  window.pendingEarlyBrowse = Promise.resolve({ response: { contents: [video, kept] } });
+  assert.deepEqual((await window.pendingEarlyBrowse).response.contents, [kept]);
+});
+
+test('membership, channel and ad filters can change independently between pages', () => {
+  const { config, parse } = preload();
+  const ad = { adSlotRenderer: {} };
+  const page = { continuationContents: { gridContinuation: {
+    items: [membersTile, blocked, ad, kept], selectedIndex: 3, initialSelectedIndex: 3
+  } } };
+  const grid = () => parse(page).continuationContents.gridContinuation;
+  assert.deepEqual(grid(), { items: [ad, kept], selectedIndex: 1, initialSelectedIndex: 1 });
+  config.enableAiSList = false;
+  assert.deepEqual(grid().items, [blocked, ad, kept]);
+  config.hideMembersOnlyVideos = false;
+  assert.deepEqual(parse(page), page);
+  config.enableAdBlock = true;
+  config.enableAiSList = true;
+  assert.deepEqual(grid().items, [membersTile, kept]);
+  config.hideMembersOnlyVideos = true;
+  assert.deepEqual(grid(), { items: [kept], selectedIndex: 0, initialSelectedIndex: 0 });
+});
+
 test('guides, playback, playlists and non-feed metadata are left intact', () => {
   const { parse } = preload();
-  const contents = [blocked];
+  const contents = [blocked, membersTile];
   for (const response of [
     { contents, guideRenderer: { items: [blocked] } },
     { contents, videoDetails: { channelId: listed } },
@@ -130,8 +173,8 @@ test('guides, playback, playlists and non-feed metadata are left intact', () => 
       { playlistPanelVideoRenderer: { shortBylineText: byline(listed) } },
       { playlistVideoRenderer: { channelId: listed } }
     ] },
-    { contents: { tabs: [blocked], responseContext: { items: [blocked] } } },
-    { settings: { items: [blocked] } }
+    { contents: { tabs: contents, responseContext: { items: contents } } },
+    { settings: { items: contents } }
   ]) assert.deepEqual(parse(response), response);
 });
 
