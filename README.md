@@ -59,7 +59,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 - Optional YouTube logo hiding
 - Smooth playback speed switching, including pause/resume and seeking
 - Optional playback quality preference (Auto, highest available, or a 2160p/1440p/1080p cap)
-- Video queue: long-press a video and add it to the queue for sequential playback
+- [Customizable video menu](#video-menu) with a local [video queue](#video-queue)
 - Optional automatic subtitle activation per video (off by default; respects manual changes)
 - Optional **Disable AV1 (prefer VP9)** toggle in Playback settings for preferring VP9 bitrate/detail or troubleshooting AV1 playback (8K streams require AV1; restart the app after toggling)
 - Optional Shorts visibility and hiding of video end-screen cards
@@ -120,6 +120,14 @@ To reduce volume differences between Dolby and non-Dolby playback, open **GREEN 
 3. Press **OK** or **Back** to exit adjustment mode.
 
 You can also drag the slider using the Magic Remote pointer. Changes take effect immediately and are saved automatically. The default is 70%; 0% mutes the supported AAC/Opus playback path, while 100% applies no additional attenuation. Dolby passthrough and the TV's native volume controls are unaffected.
+
+### Video menu
+
+Hold **OK** on a video tile to see the available actions in one menu. A short press still plays the video. YouTube supplies different actions depending on the video, page and account.
+
+Open **GREEN → Video menu** (**GRÜN → Kontextmenü** in German). Press **OK** to show or hide an action. To move it, press **Right**, then **Up/Down** and finish with **OK**, **Left** or **Back**. The Magic Remote pointer can also click the switches and arrows. Changes are saved locally as you make them.
+
+Additional YouTube actions appear in settings once the app encounters them. If all actions for a tile are hidden, **Edit video menu** takes you back to settings. **Restore default menu** resets visibility and order.
 
 ### Video queue
 

@@ -27,8 +27,8 @@ test('adds a local action to existing native menu without altering native option
   assert.deepEqual(custom(menu(command)[1]), action('add', A, `Title ${A}`));
 });
 
-test('feedback panel stays accessible, lockups get menus, non-video and unknown commands stay untouched', () => {
-  const feedback = { showEngagementPanelEndpoint: { identifier: { tag: 'feedback' } } };
+test('long press opens the native context panel directly, unknown and non-video commands stay untouched', () => {
+  const feedback = { showEngagementPanelEndpoint: { identifier: { tag: 'PAcontext_menu' }, globalConfiguration: { params: 'opaque' } } };
   const a = makeTile(A, feedback), b = makeTile(B);
   const unknown = { otherEndpoint: {} };
   const c = makeTile(C, unknown);
@@ -37,7 +37,7 @@ test('feedback panel stays accessible, lockups get menus, non-video and unknown 
   const lockup = { lockupViewModel: { contentId: D, contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
     rendererContext: { commandContext: { onTap: { innertubeCommand: endpoint(D) } } } } };
   extendQueueMenus({ contents: [a, b, c, ad, lockup] }, t);
-  assert.equal(menu(a.tileRenderer.onLongPressCommand)[2].menuNavigationItemRenderer.navigationEndpoint, feedback);
+  assert.equal(a.tileRenderer.onLongPressCommand, feedback);
   assert.equal(custom(menu(b.tileRenderer.onLongPressCommand)[1]).videoId, B);
   assert.equal(c.tileRenderer.onLongPressCommand, unknown);
   assert.equal(ad.tileRenderer.onLongPressCommand, undefined);
@@ -205,8 +205,10 @@ test('all supported locales include queue labels, with matching region selection
   assert.equal(queueText('add', ['de-DE']), 'Zur Warteschlange hinzufügen');
   assert.equal(queueText('add', ['pt-BR']), 'Adicionar à fila');
   assert.equal(queueText('queue', ['xx']), 'Queue');
-  for (const locale of queueLanguages) for (const key of ['queue','add','remove','clear','play','more','added','duplicate','full','failed','removed','cleared','show','next','empty']) {
-    assert.ok(queueText(key, [locale]).trim());
+  for (const locale of queueLanguages) for (const key of ['queue','add','remove','clear','play','editMenu','added','duplicate','full','failed','removed','cleared','show','next','empty',
+    'channel','playlist','watchLater','notInterested','dontRecommend','report']) {
+    const label = queueText(key, [locale]).trim();
+    assert.ok(label && label !== key, locale + ' ' + key);
   }
 });
 

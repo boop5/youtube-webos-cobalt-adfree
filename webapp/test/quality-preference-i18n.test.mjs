@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { createSettingsHeader } from '../src/ui-header.mjs';
+import { createVideoMenuSettings } from '../src/video-menu-settings.mjs';
+import { createVideoMenu } from '../src/video-menu.mjs';
+import { queueText } from '../src/languages/queue.mjs';
 import { readTvInformation } from '../src/tv-information.mjs';
 import { applyNonDolbyGain, normalizeNonDolbyGain, NON_DOLBY_GAIN_KEY, stepNonDolbyGain } from '../src/non-dolby-gain.mjs';
 import * as buttonMapping from '../src/button-mapping.mjs';
@@ -71,6 +74,15 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
         child.parentNode = this;
         this.children.push(child);
         return child;
+      },
+      get nextSibling() {
+        const siblings = this.parentNode.children;
+        return siblings[siblings.indexOf(this) + 1] || null;
+      },
+      insertBefore(child, reference) {
+        child.parentNode?.removeChild(child);
+        child.parentNode = child.parentElement = this;
+        this.children.splice(reference ? this.children.indexOf(reference) : this.children.length, 0, child);
       },
       removeChild(child) {
         this.children = this.children.filter((c) => c !== child);
@@ -200,8 +212,12 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
   };
 
   const context = vm.createContext({
+    createVideoMenuSettings,
     window: {
       __ytafUiInitialized: false,
+      __ytafVideoQueue: {
+        menuSettings: createVideoMenu(key => queueText(key, navigatorLanguages), () => configValues.videoMenu).settings
+      },
       h5vcc: nativeGain ? { system: nativeInfo === undefined ? undefined : { ytafDeviceInformation: nativeInfo }, settings: { set(key, value) {
         if (key === 'Ytaf.NonDolbyGainPercent') gainCalls.push([key, value]);
         else if (key === 'Ytaf.ColorBindings' || key === 'Ytaf.BlueBindings') blueCalls.push([key, value]);
@@ -386,7 +402,7 @@ test('ui.js renders localized quality preference label and option values for Ger
 
 test('settings menu groups controls and hides inactive pages', () => {
   const ui = renderUiForLocale(['de']);
-  const pages = ['general', 'playback', 'appearance', 'sponsorblock', 'remote', 'information'];
+  const pages = ['general', 'playback', 'appearance', 'sponsorblock', 'remote', 'videoMenu', 'information'];
   for (const page of pages) {
     const panel = ui.getElement('__ytaf_page_' + page);
     assert.ok(panel, page);
@@ -395,6 +411,64 @@ test('settings menu groups controls and hides inactive pages', () => {
   assert.ok(ui.getElement('__ytaf_page_playback').contains(ui.qualityControl));
   assert.ok(ui.getElement('__ytaf_page_appearance').contains(ui.getElement('__oled_black_theme')));
   assert.ok(ui.getElement('__ytaf_page_sponsorblock').contains(ui.getElement('__sponsorblock_hook')));
+});
+
+test('video menu switches and D-pad reordering retain focus, persist and reset', () => {
+  const ui = renderUiForLocale(['de']);
+  const key = () => ui.active().dataset.videoMenuKey;
+  const saved = () => ui.getConfig('videoMenu');
+  ui.key('Green', 404);
+  ui.click('__ytaf_category_videoMenu');
+  assert.equal(ui.getElement('__ytaf_page_videoMenu').children[0].textContent, 'Kontextmenü');
+  ui.key('ArrowRight', 39);
+  assert.equal(key(), 'play');
+  ui.key('Enter', 13);
+  assert.equal(saved()[0].enabled, false);
+  assert.equal(ui.active().getAttribute('aria-checked'), 'false');
+  ui.key('ArrowDown', 40);
+  assert.equal(key(), 'add');
+  ui.key('ArrowRight', 39);
+  ui.key('ArrowUp', 38);
+  ui.key('ArrowUp', 38);
+  assert.equal(key(), 'add');
+  assert.equal(saved()[0].key, 'add');
+  ui.key('Enter', 13);
+  assert.equal(saved()[0].enabled, true);
+  ui.key('ArrowDown', 40);
+  assert.equal(key(), 'play');
+  ui.key('ArrowRight', 39);
+  ui.key('ArrowDown', 40);
+  ui.key('Escape', 27);
+  assert.equal(key(), 'play');
+  assert.equal(saved()[2].key, 'play');
+  assert.equal(saved()[2].enabled, false);
+  ui.key('ArrowLeft', 37);
+  ui.click('__ytaf_category_general');
+  ui.click('__ytaf_category_videoMenu');
+  ui.key('ArrowRight', 39);
+  assert.equal(key(), 'play');
+  ui.key('ArrowUp', 38);
+  assert.equal(key(), 'channel');
+  ui.click('__video_menu_reset');
+  assert.equal(saved().length, 0);
+  assert.equal(key(), 'play');
+  assert.equal(ui.active().getAttribute('aria-checked'), 'true');
+});
+
+test('pointer arrows move a video menu row without toggling it', () => {
+  const ui = renderUiForLocale(['en']);
+  ui.key('Green', 404);
+  ui.click('__ytaf_category_videoMenu');
+  ui.key('ArrowRight', 39);
+  const control = ui.active();
+  const [, up, down] = control.parentElement.parentElement.children;
+  assert.equal(up.getAttribute('aria-disabled'), 'true');
+  down.listeners.click();
+  assert.equal(ui.getConfig('videoMenu')[1].key, 'play');
+  assert.equal(control.getAttribute('aria-checked'), 'true');
+  assert.equal(up.getAttribute('aria-disabled'), 'false');
+  ui.click(control.id);
+  assert.equal(ui.getConfig('videoMenu')[1].enabled, false);
 });
 
 test('remote navigation switches pages, enters controls, remembers focus and restores YouTube focus', () => {

@@ -8,6 +8,7 @@ import './ui.css';
 import { configRead, configWrite } from './config.js';
 import { checkboxTools } from './checkboxTools.js';
 import { choiceTools } from './choiceTools.js';
+import { createVideoMenuSettings } from './video-menu-settings.mjs';
 import {
   BUTTON_MAPPINGS_KEY,
   COLOR_KEYS,
@@ -239,6 +240,7 @@ export function userScriptStartUI() {
 
   function selectPage(name) {
     if (!pages[name]) return;
+    videoMenu?.stopMoving();
     if (menuScrollFrame !== null) {
       window.cancelAnimationFrame(menuScrollFrame);
       menuScrollFrame = null;
@@ -254,6 +256,7 @@ export function userScriptStartUI() {
     menuOffset = 0;
     menuContent.style.top = '0';
     if (name === 'sponsorblock' && isContainerOpen()) refreshChannelExceptions();
+    if (name === 'videoMenu') videoMenu.refresh();
   }
 
   function focusCategory(name = activePage) {
@@ -282,6 +285,7 @@ export function userScriptStartUI() {
       }
       return;
     }
+    if (activePage === 'videoMenu' && videoMenu.direction(dir, origin)) return;
     if (dir === 'left') {
       if (activePage === 'sponsorblock' && exceptionsOpen && exceptionsPanel.contains(origin)) {
         setExceptionsOpen(false);
@@ -387,12 +391,25 @@ export function userScriptStartUI() {
     menuOffset = Math.max(0, Math.min(maximumOffset, menuOffset + pixels));
     menuContent.style.top = `${-menuOffset}px`;
   }, { passive: false });
+  const queue = window.__ytafVideoQueue;
+  const videoMenu = queue?.menuSettings && createVideoMenuSettings({
+    doc: document, text, checkboxTools, focusItem, entries: queue.menuSettings,
+    save: rows => configWrite('videoMenu', rows)
+  });
+  if (videoMenu) {
+    queue.editMenu = () => {
+      selectPage('videoMenu');
+      if (!isContainerOpen()) openContainer();
+      else focusCategory();
+    };
+  }
   const categories = [
     ['general', 'menuGeneral', 'menuGeneralDescription', '⚙'],
     ['playback', 'menuPlayback', 'menuPlaybackDescription', '▶'],
     ['appearance', 'menuAppearance', 'menuAppearanceDescription', '◐'],
     ['sponsorblock', 'menuSponsorBlock', 'menuSponsorBlockDescription', '◈'],
     ['remote', 'menuRemote', 'menuRemoteDescription', '⌘'],
+    ...(videoMenu ? [['videoMenu', 'menuVideoOptions', 'menuVideoOptionsDescription', '☰']] : []),
     ['information', 'menuInformation', 'menuInformationDescription', 'ⓘ']
   ];
   categories.forEach(([key, titleKey, descriptionKey, symbol], index) => {
@@ -471,6 +488,7 @@ export function userScriptStartUI() {
       'buttonMapDigit9',
       'buttonMapReset'
     ],
+    videoMenu: ['videoMenu'],
     information: ['version', 'platform', 'tvModel', 'webos', 'firmware', 'chipset',
       'cobalt', 'starboard', 'screenSize']
   };
@@ -478,6 +496,7 @@ export function userScriptStartUI() {
   function registerSetting(key, row) {
     settings[key] = row;
   }
+  if (videoMenu) registerSetting('videoMenu', videoMenu.list);
 
   // Create controls once; preserve their IDs, configuration callbacks and focus indices.
   let infoIndex = 2000;
@@ -1602,6 +1621,7 @@ export function userScriptStartUI() {
         ? document.activeElement
         : null;
     suspendSpatialNavigation();
+    if (activePage === 'videoMenu') videoMenu.refresh();
     applyVisibleContainerStyles();
     dispatchUiVisibilityChanged(true);
     menuOffset = 0;
@@ -1665,6 +1685,7 @@ export function userScriptStartUI() {
     dispatchUiVisibilityChanged(false);
     COLOR_KEYS.forEach((color) => setColorPanelOpen(color, false, false));
     setGainEditing(false);
+    videoMenu?.stopMoving();
     heldDirection = null;
     const menuFocus = document.activeElement;
     if (menuFocus && uiContainer.contains(menuFocus) && typeof menuFocus.blur === 'function') {
@@ -1727,6 +1748,7 @@ export function userScriptStartUI() {
       if (evt.type === 'keyup') heldBack = false;
       if (evt.type === 'keydown' && !heldBack && !evt.repeat && menuOpen) {
         heldBack = true;
+        if (activePage === 'videoMenu' && videoMenu.stopMoving()) return false;
         if (gainEditing) setGainEditing(false);
         else if (activePage === 'sponsorblock' && exceptionsOpen &&
           (exceptionsPanel.contains(document.activeElement) || document.activeElement === exceptionsMenu)) setExceptionsOpen(false);

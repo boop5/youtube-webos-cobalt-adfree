@@ -5,6 +5,7 @@
 // Queue state and playback lifecycle are specific to the Cobalt webapp.
 
 import { CLEAR_TILE_IMAGE, SHOW_TILE_IMAGE } from './queue-tile-images.mjs';
+import { createVideoMenu, findMenuCommand, menuCommandOf } from './video-menu.mjs';
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const ACTION = 'ytafQueueAction';
@@ -106,33 +107,68 @@ function menuCommand(info, items) {
       accessibility: { accessibilityData: { label: info.title } } } } } };
 }
 
-function extendCard(info, t) {
+function extendCard(info, t, menu) {
   const raw = info.holder[info.key];
   const command = raw?.innertubeCommand || raw;
-  const items = command?.showMenuCommand?.menu?.menuRenderer?.items;
-  if (Array.isArray(items)) {
-    if (!items.some(item => localAction(item?.menuServiceItemRenderer?.serviceEndpoint))) {
-      items.push(service(t('add'), 'add', info.id, info.title, info.details()));
+  // Let YouTube open its context panel directly. Its actions arrive on demand
+  // in the get_panel response, where we also insert the queue command.
+  const endpoint = command?.showEngagementPanelEndpoint;
+  if (endpoint) {
+    const initial = endpoint.globalConfiguration?.initialState || endpoint.engagementPanel;
+    if (initial?.engagementPanelSectionListRenderer) {
+      extendVideoPanel(initial.engagementPanelSectionListRenderer, t, menu, info);
     }
     return;
   }
-  // Keep the original feedback panel accessible rather than replacing its
-  // actions with guesses or making any requests on the user's behalf.
-  if (command && !command.showEngagementPanelEndpoint) return;
-  const choices = [navigation(t('play'), info.endpoint), service(t('add'), 'add', info.id, info.title, info.details())];
-  if (command) choices.push(navigation(t('more'), command));
-  const menu = menuCommand(info, choices);
-  info.holder[info.key] = info.wrapped ? { ...(raw || {}), innertubeCommand: menu } : menu;
+  let items = command?.showMenuCommand?.menu?.menuRenderer?.items;
+  if (!Array.isArray(items)) {
+    if (command) return;
+    items = [navigation(t('play'), info.endpoint)];
+    const created = menuCommand(info, items);
+    info.holder[info.key] = info.wrapped ? { ...(raw || {}), innertubeCommand: created } : created;
+  }
+  menu.arrange(items, () => service(t('add'), 'add', info.id, info.title, info.details()),
+    () => service(t('editMenu'), 'editMenu'));
 }
 
-export function extendQueueMenus(response, t) {
+function panelItem(label, command) {
+  const close = { signalServiceEndpoint: { signal: 'CLIENT_SIGNAL',
+    actions: [{ signalAction: { signal: 'CLOSE_POPUP' } }] } };
+  const innertubeCommand = { commandExecutorCommand: { commands: [close, command] } };
+  return { listItemViewModel: { title: { content: label },
+    rendererContext: { commandContext: { onTap: { innertubeCommand } } } } };
+}
+
+function extendVideoPanel(panel, t, menu, focused) {
+  const header = panel.header?.overlayPanelHeaderRenderer;
+  const items = panel.content?.listViewModel?.listItems;
+  const tag = panel.panelIdentifier || panel.identifier?.tag;
+  if (!Array.isArray(items)) return;
+  if (tag ? tag !== 'PAcontext_menu' : header?.style !== 'OVERLAY_PANEL_HEADER_STYLE_VIDEO_THUMBNAIL') return;
+  if (menu.refresh(items)) return items;
+  let id;
+  for (const item of items) {
+    const play = findMenuCommand(menuCommandOf(item), cmd => validId(cmd.watchEndpoint?.videoId));
+    if (play) { id = play.watchEndpoint.videoId; break; }
+  }
+  if (!id) return;
+  const card = focused?.id === id ? focused : null;
+  const title = card?.title || textOf(header?.title) || id;
+  menu.arrange(items, () => panelItem(t('add'), queueCommand('add', id, title, card?.details())),
+    () => panelItem(t('editMenu'), queueCommand('editMenu')));
+  return items;
+}
+
+export function extendQueueMenus(response, t, menu = createVideoMenu(t), focused) {
   if (!response || typeof response !== 'object') return;
+  const panel = response.content?.engagementPanelSectionListRenderer;
+  if (panel) return extendVideoPanel(panel, t, menu, focused);
   const nodes = [[response, 0]];
   for (let cursor = 0; cursor < nodes.length; cursor++) {
     const [node, depth] = nodes[cursor];
     if (depth > 24) continue;
     const info = cardInfo(node);
-    if (info) { extendCard(info, t); continue; }
+    if (info) { extendCard(info, t, menu); continue; }
     for (const key of Object.keys(node)) {
       const value = node[key];
       if (!SKIP_KEYS.has(key) && value && typeof value === 'object' && nodes.length < 20000) {
@@ -162,7 +198,7 @@ function tile(title, endpoint, videoId) {
   return { tileRenderer: renderer };
 }
 
-export function queueShelf(entries, exceptId, t) {
+export function queueShelf(entries, exceptId, t, menu) {
   const videos = entries.filter(entry => entry.id !== exceptId);
   if (!videos.length) return null;
   const items = [actionTile(t('clear'), 'clear', CLEAR_TILE_IMAGE), actionTile(t('show'), 'show', SHOW_TILE_IMAGE)];
@@ -171,6 +207,7 @@ export function queueShelf(entries, exceptId, t) {
     const info = cardInfo(item);
     info.holder[info.key] = menuCommand(info, [navigation(t('play'), info.endpoint),
       service(t('remove'), 'remove', entry.id, entry.title)]);
+    if (menu) extendCard(info, t, menu);
     items.push(item);
   }
   const header = { title: { simpleText: `${t('queue')} (${videos.length})` } };
@@ -180,8 +217,8 @@ export function queueShelf(entries, exceptId, t) {
     content: { horizontalListRenderer: { items, selectedIndex: 2, visibleItemCount: 3 } } } };
 }
 
-export function updateQueueRows(rows, entries, exceptId, t) {
-  const next = queueShelf(entries, exceptId, t);
+export function updateQueueRows(rows, entries, exceptId, t, menu) {
+  const next = queueShelf(entries, exceptId, t, menu);
   const index = rows.findIndex(row => row?.shelfRenderer?.[SHELF]);
   if (index >= 0) rows.splice(index, 1);
   if (next) rows.unshift(next);
@@ -410,9 +447,12 @@ export function createVideoQueue({ t, notify, watchId, dispatch, changed, now = 
 
 // Capture native state changes independently of quality/SponsorBlock options.
 // HTML ended is a fallback for Cobalt clients that do not emit onStateChange.
-export function installVideoQueue(win, t) {
+export function installVideoQueue(win, t, readMenu) {
   if (win.__ytafVideoQueue) return win.__ytafVideoQueue;
   const doc = win.document;
+  const menu = createVideoMenu(t, readMenu);
+  let focusedCard = null;
+  let contextPanelItems = null;
   let resolver = null;
   let send = null;
   let player = null;
@@ -443,7 +483,7 @@ export function installVideoQueue(win, t) {
   function updateRows(record, entries) {
     try {
       const before = record.rows.length;
-      updateQueueRows(record.rows, entries, record.id, t);
+      updateQueueRows(record.rows, entries, record.id, t, menu);
       redrawQueueRows(doc, record.rows, record.rows.length > before);
     } catch (_) { /* stale/frozen cached view */ }
   }
@@ -557,8 +597,11 @@ export function installVideoQueue(win, t) {
       doc.querySelector('ytlr-tile-renderer.zylon-focus, yt-lockup-view-model.zylon-focus, ytlr-playlist-panel-video-wrapper-renderer.zylon-focus');
     const data = card?.__instance?.props?.data;
     if (!data) return;
-    if (card.tagName === 'YTLR-PLAYLIST-PANEL-VIDEO-WRAPPER-RENDERER') extendQueueMenus(data.primaryRenderer, t);
-    else extendQueueMenus(card.tagName === 'YTLR-TILE-RENDERER' ? { tileRenderer: data } : { lockupViewModel: data }, t);
+    const item = card.tagName === 'YTLR-PLAYLIST-PANEL-VIDEO-WRAPPER-RENDERER' ? data.primaryRenderer :
+      card.tagName === 'YTLR-TILE-RENDERER' ? { tileRenderer: data } : { lockupViewModel: data };
+    focusedCard = item && cardInfo(item);
+    if (focusedCard) extendCard(focusedCard, t, menu);
+    else extendQueueMenus(item, t, menu);
   }
   function remember(id, title, author, duration) {
     if (!validId(id) || !title) return;
@@ -580,6 +623,8 @@ export function installVideoQueue(win, t) {
       ...cardDetails(known?.author || entry?.channel, known?.duration || entry?.duration) };
   }
   const api = { notify: null,
+    menuSettings: menu.settings,
+    editMenu: null,
     entries: queue.snapshot,
     current: currentVideo,
     play: videoId => queue.action({ action: 'play', videoId }),
@@ -608,9 +653,10 @@ export function installVideoQueue(win, t) {
       if (search) searchLabel = textOf(search.guideEntryRenderer.formattedTitle) || searchLabel;
     }
     const relevant = response.contents || response.continuationContents || response.onResponseReceivedActions || response.onResponseReceivedEndpoints || response.onResponseReceivedCommands;
-    const ready = relevant && ensureResolver();
+    const ready = (relevant || response.content?.engagementPanelSectionListRenderer) && ensureResolver();
     if (ready) {
-      extendQueueMenus(response, t);
+      const items = extendQueueMenus(response, t, menu, focusedCard);
+      if (items) contextPanelItems = items;
     }
     const rows = response.contents?.singleColumnWatchNextResults?.pivot?.sectionListRenderer?.contents;
     const id = response.currentVideoEndpoint?.watchEndpoint?.videoId || null;
@@ -624,7 +670,7 @@ export function installVideoQueue(win, t) {
     }
     // Also before the resolver is found: it is long before anyone can press OK.
     if (Array.isArray(rows)) {
-      updateQueueRows(rows, queue.snapshot(), id, t);
+      updateQueueRows(rows, queue.snapshot(), id, t, menu);
       rememberRows(rows, id);
     }
     // Only skip a refused queued video when the response positively identifies
@@ -645,6 +691,11 @@ export function installVideoQueue(win, t) {
   }, start(notify) { api.notify = notify; ensureResolver(); schedule(); } };
   win.__ytafVideoQueue = api;
   win.addEventListener('hashchange', routeChanged);
+  // YouTube caches the last PAcontext_menu by its params. Reopening the same
+  // video can skip get_panel entirely, even after the settings have changed.
+  win.addEventListener('ytaf-config-changed', event => {
+    if (event.detail?.key === 'videoMenu' && contextPanelItems) menu.refresh(contextPanelItems);
+  });
   win.addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.keyCode === 13) prepareFocusedCard(event);
   }, true);
@@ -654,6 +705,7 @@ export function installVideoQueue(win, t) {
   // Start polling when an item is added while a video is already playing.
   const originalAction = queue.action;
   queue.action = action => {
+    if (action?.action === 'editMenu') { api.editMenu?.(); return; }
     if (action?.action === 'show') { panel?.open(false); return; }
     if (action?.action === 'page') { if (api.entryFocused()) panel?.preview(); return; }
     originalAction(action);

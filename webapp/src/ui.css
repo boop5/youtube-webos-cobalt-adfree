@@ -526,3 +526,36 @@
 .ytaf-ui-container .choice-wrapper.ytaf-button-map-reset .choice-value::after {
   content: '';
 }
+
+/* Video context menu. Keep the two move targets aligned with the switches. */
+.ytaf-menu-row {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: .65vh;
+}
+.ytaf-ui-container .ytaf-menu-row .toggler-wrapper {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+}
+.ytaf-menu-row .desc { overflow-wrap: break-word; }
+.ytaf-menu-row [aria-checked="false"] + .desc { color: #aab4bb; }
+.ytaf-menu-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 5.7vh;
+  margin-left: .55vh;
+  border-radius: 8px;
+  background: #22272c;
+  color: #bac2c8;
+  font-size: 2.9vh;
+  cursor: pointer;
+}
+.ytaf-menu-arrow[aria-disabled="true"] { color: #586168; cursor: default; }
+.ytaf-ui-container .ytaf-moving .toggler-wrapper { background: #234a36; }
+.ytaf-moving .ytaf-menu-arrow[aria-disabled="false"],
+.ytaf-menu-arrow[aria-disabled="false"]:hover {
+  color: #101316;
+  background: #75ed9d;
+}

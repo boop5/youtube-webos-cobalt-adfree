@@ -47,7 +47,7 @@ installDeepLinkHook(window);
 installDeArrowPreload();
 installOriginalTitlesPreload(window, configRead);
 try {
-  installVideoQueue(window, queueText);
+  installVideoQueue(window, queueText, () => configRead('videoMenu'));
 } catch (error) {
   console.warn('[ytaf queue] Could not initialize', error);
 }
