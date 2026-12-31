@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import * as buttonMapping from '../src/button-mapping.mjs';
+import { createSidebarSettings } from '../src/sidebar-settings.mjs';
+import { queueText } from '../src/languages/queue.mjs';
 import {
   ON_SCREEN_CLOCK_LAST_ACTIVE_MODE_KEY,
   normalizeOnScreenClockMode,
@@ -274,6 +276,8 @@ function createUiHarness(options = {}) {
 
   const context = vm.createContext({
     window: windowMock,
+    createSidebarSettings,
+    queueText: key => queueText(key, options.languages || ['en']),
     document: documentMock,
     CustomEvent,
     readTvInformation,

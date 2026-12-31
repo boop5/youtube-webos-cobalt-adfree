@@ -4,6 +4,7 @@ const defaultConfig = {
   enableAiSList: true,
   hideMembersOnlyVideos: true,
   videoMenu: [],
+  hiddenSidebarItems: [],
   startupPage: 'home',
   muteStartupSound: false,
   enableSponsoredQrCodeBlock: true,
@@ -185,6 +186,9 @@ function migrateLegacySubtitleMode(cfg) {
 }
 
 function normalizeConfigValue(key, value) {
+  if (key === 'hiddenSidebarItems') {
+    return Array.isArray(value) && value.every(item => typeof item === 'string') ? value : [];
+  }
   if (key === 'visualizerAutoStartMinutes') {
     return VISUALIZER_AUTO_START_VALID_MINUTES.includes(value) ? value : 0;
   }
@@ -320,12 +324,12 @@ export function configWrite(key, value) {
 
   let applyResult = null;
 
-  if (key === 'enableShorts') {
-    if (typeof window.__ytafApplyShortsState === 'function') {
+  if (key === 'enableShorts' || key === 'hiddenSidebarItems') {
+    if (typeof window.__ytafApplyGuideState === 'function') {
       try {
-        applyResult = window.__ytafApplyShortsState();
+        applyResult = window.__ytafApplyGuideState();
       } catch (err) {
-        console.error('[ytaf shorts] live apply threw', err);
+        console.error('[ytaf guide] live apply threw', err);
       }
     }
   }

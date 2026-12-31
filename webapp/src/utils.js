@@ -120,6 +120,7 @@ export function handleInitialLaunch(launchParams) {
   const page = configRead('startupPage');
   const startupEndpoint = STARTUP_PAGE_ENDPOINTS[page];
   if (!startupEndpoint || startupPageApplied) return;
+  if (page === 'shorts' && !configRead('enableShorts')) return;
 
   const run = ++startupPageRun;
   let attempts = 0;
@@ -128,6 +129,10 @@ export function handleInitialLaunch(launchParams) {
     attempts += 1;
 
     const renderers = document.querySelectorAll('ytlr-guide-entry-renderer');
+    if (renderers.length && window.__ytafOpenHiddenStartupPage?.(page)) {
+      startupPageApplied = true;
+      return;
+    }
     for (let index = 0; index < renderers.length; index += 1) {
       const renderer = renderers[index];
       const instance = renderer.__instance;

@@ -296,13 +296,21 @@ export function redrawQueueRows(doc, rows, inserted) {
 // "Queue" entry in YouTube's left navigation, directly below Subscriptions.
 export function extendGuide(response, t) {
   const sections = Array.isArray(response?.items) ? response.items : [];
+  let offset = 0;
   for (const section of sections) {
     const items = section?.guideSectionRenderer?.items;
     if (!Array.isArray(items)) continue;
     if (items.some(item => isLocalCommand(item?.guideEntryRenderer?.navigationEndpoint))) return false;
     const index = items.findIndex(item =>
       item?.guideEntryRenderer?.navigationEndpoint?.browseEndpoint?.browseId === 'FEsubscriptions');
-    if (index < 0) continue;
+    if (index < 0) {
+      offset += items.length;
+      continue;
+    }
+    // The native selection spans all sections and the footer.
+    if (Number.isInteger(response.selectedIndex) && response.selectedIndex > offset + index) {
+      response.selectedIndex++;
+    }
     items.splice(index + 1, 0, { guideEntryRenderer: {
       formattedTitle: { simpleText: t('queue') }, icon: { iconType: 'PLAYLISTS' },
       navigationEndpoint: queueCommand('page'), trackingParams: null

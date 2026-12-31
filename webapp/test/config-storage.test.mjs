@@ -53,6 +53,19 @@ test('members-only filtering defaults on and remembers the choice across upgrade
   assert.equal(load(storage).configRead('hideMembersOnlyVideos'), true);
 });
 
+test('sidebar preferences default to visible, persist and tolerate invalid values', () => {
+  const storage = { [KEY]: JSON.stringify({ enableShorts: false }) };
+  const settings = load(storage);
+  assert.equal(settings.configRead('hiddenSidebarItems').length, 0);
+  settings.configWrite('hiddenSidebarItems', ['music', 'account']);
+  assert.deepEqual([...load(storage).configRead('hiddenSidebarItems')], ['music', 'account']);
+  assert.equal(load(storage).configRead('enableShorts'), false);
+  for (const invalid of [42, 'home', [null], {}, null]) {
+    const store = { [KEY]: JSON.stringify({ hiddenSidebarItems: invalid }) };
+    assert.equal(load(store).configRead('hiddenSidebarItems').length, 0);
+  }
+});
+
 test('a failing localStorage write keeps the setting for the session', () => {
   const storage = new Proxy({}, {
     set() {

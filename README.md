@@ -67,6 +67,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 - Smooth playback speed switching, including pause/resume and seeking
 - Optional playback quality preference (Auto, highest available, or a 2160p/1440p/1080p cap)
 - [Customizable video menu](#video-menu) with a local [video queue](#video-queue)
+- [Customizable YouTube sidebar](#sidebar)
 - Optional automatic subtitle activation per video (off by default; respects manual changes)
 - Optional **Disable AV1 (prefer VP9)** toggle in Playback settings for preferring VP9 bitrate/detail or troubleshooting AV1 playback (8K streams require AV1; restart the app after toggling)
 - Optional Shorts visibility and hiding of video end-screen cards
@@ -135,6 +136,14 @@ Hold **OK** on a video tile to see the available actions in one menu. A short pr
 Open **GREEN → Video menu** (**GRÜN → Kontextmenü** in German). Press **OK** to show or hide an action. To move it, press **Right**, then **Up/Down** and finish with **OK**, **Left** or **Back**. The Magic Remote pointer can also click the switches and arrows. Changes are saved locally as you make them.
 
 Additional YouTube actions appear in settings once the app encounters them. If all actions for a tile are hidden, **Edit video menu** takes you back to settings. **Restore default menu** resets visibility and order.
+
+### Sidebar
+
+Open **GREEN → Sidebar** (**GRÜN → Seitenleiste** in German). Press **OK** or click a switch to show or hide a shortcut, including the account switcher and YouTube’s own Settings. The list follows the menu YouTube provides for your account. Changes are saved on the TV. **Show all items** restores the shortcuts.
+
+Keep at least one navigation item visible. **GREEN** always opens the app settings. Use **↑ / ↓** or the Magic Remote wheel to scroll the tabs on the left. The settings on the right scroll independently.
+
+Hiding **Queue** leaves the queue itself available. Hiding **Shorts** here only removes the shortcut. To block Shorts in feeds as well, use **GREEN → Appearance → Block YouTube Shorts**.
 
 ### Video queue
 

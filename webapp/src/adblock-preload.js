@@ -1,4 +1,5 @@
-import { installVideoQueue } from './video-queue.mjs';
+import { findCommandResolver, installVideoQueue } from './video-queue.mjs';
+import { filterSidebar, sidebarKey } from './sidebar.mjs';
 import { queueText } from './languages/queue.mjs';
 import { rememberChannel } from './sponsorblock-policy.mjs';
 import { installMediaDiagnostics } from './media-diagnostics.mjs';
@@ -198,7 +199,50 @@ if (!window.__ytafPreloadExecuted) {
       findGuideApplyHandler(app);
     }
 
-    function applyGuideShortsState() {
+    // Keep only the real TV guide in the cache. Feed payloads can also
+    // contain nested guide renderers but cannot replace the navigation.
+    function isSidebar(value) {
+      return Array.isArray(value.items) &&
+        value.items.some(section => Array.isArray(section?.guideSectionRenderer?.items));
+    }
+
+    function processQueueAndSidebar(value, sidebar, previous) {
+      try {
+        window.__ytafVideoQueue?.filterResponse(value);
+      } catch (error) {
+        console.warn('[ytaf queue] Response processing failed', error);
+      }
+      if (sidebar) {
+        // Insert Queue and read the Search label before hiding either anchor.
+        window.__ytafSidebarEntries = filterSidebar(value, configRead('hiddenSidebarItems'), previous);
+      }
+    }
+
+    // A hidden startup destination no longer has a renderer to select.
+    // Dispatch its original command once the native guide is ready.
+    window.__ytafOpenHiddenStartupPage = page => {
+      if (!originalGuideResponseJson || !configRead('hiddenSidebarItems').includes(page)) return false;
+      const resolver = findCommandResolver(window);
+      if (!resolver) return false;
+      const guide = nativeParse.call(JSON, originalGuideResponseJson);
+      for (const section of guide.items) {
+        const items = section?.guideSectionRenderer?.items;
+        if (!Array.isArray(items)) continue;
+        const entry = items.find(item => sidebarKey(item) === page);
+        const endpoint = entry?.guideEntryRenderer?.navigationEndpoint;
+        if (!endpoint) continue;
+        try {
+          resolver.resolveCommand(endpoint);
+          return true;
+        } catch (error) {
+          console.warn('[ytaf guide] Startup navigation failed', error);
+          return false;
+        }
+      }
+      return false;
+    };
+
+    function applyGuideState() {
       if (!originalGuideResponseJson) {
         return 'no-guide-cache';
       }
@@ -229,18 +273,14 @@ if (!window.__ytafPreloadExecuted) {
         stripAdditionalYouTubeAds(guideResponse);
         stripYouTubeAds(guideResponse);
       }
-      try {
-        window.__ytafVideoQueue?.filterResponse(guideResponse);
-      } catch (error) {
-        console.warn('[ytaf queue] Guide processing failed', error);
-      }
+      processQueueAndSidebar(guideResponse, true, app.state?.guideResponse);
 
       try {
         // The caller only identifies the target and its argument shape. It may
         // be a class constructor (e.g. Z/VUb), not a callable guide callback.
         guideApplyHandler.fn.call(app, { guideResponse });
       } catch (error) {
-        console.error('[ytaf shorts] discovered guide apply path threw', error);
+        console.error('[ytaf guide] discovered guide apply path threw', error);
         return (
           'handler-threw:' +
           guideApplyHandler.callerName +
@@ -257,7 +297,7 @@ if (!window.__ytafPreloadExecuted) {
       );
     }
 
-    window.__ytafApplyShortsState = applyGuideShortsState;
+    window.__ytafApplyGuideState = applyGuideState;
 
     const filteredResponses =
       typeof WeakSet === 'function' ? new WeakSet() : null;
@@ -276,7 +316,8 @@ if (!window.__ytafPreloadExecuted) {
 
         rememberChannel(window, value);
 
-        if (guideResponse) {
+        const sidebar = guideResponse && isSidebar(value);
+        if (sidebar) {
           captureGuideResponse(value);
         }
 
@@ -316,11 +357,7 @@ if (!window.__ytafPreloadExecuted) {
           console.log('[ytaf preload] Removed endscreen cards');
         }
 
-        try {
-          window.__ytafVideoQueue?.filterResponse(value);
-        } catch (error) {
-          console.warn('[ytaf queue] Response processing failed', error);
-        }
+        processQueueAndSidebar(value, sidebar);
 
         if (
           typeof window.__ytafDeArrowResponse === 'function' &&

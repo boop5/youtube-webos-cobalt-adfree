@@ -9,6 +9,8 @@ import { configRead, configWrite } from './config.js';
 import { checkboxTools } from './checkboxTools.js';
 import { choiceTools } from './choiceTools.js';
 import { createVideoMenuSettings } from './video-menu-settings.mjs';
+import { createSidebarSettings } from './sidebar-settings.mjs';
+import { queueText } from './languages/queue.mjs';
 import {
   BUTTON_MAPPINGS_KEY,
   COLOR_KEYS,
@@ -275,6 +277,7 @@ export function userScriptStartUI() {
     pageScroll.reset();
     if (name === 'sponsorblock' && isContainerOpen()) refreshChannelExceptions();
     if (name === 'videoMenu') videoMenu.refresh();
+    if (name === 'sidebar') sidebarSettings.refresh();
   }
 
   function focusCategory(name = activePage) {
@@ -423,6 +426,7 @@ export function userScriptStartUI() {
     ['sponsorblock', 'menuSponsorBlock', 'menuSponsorBlockDescription', '◈'],
     ['remote', 'menuRemote', 'menuRemoteDescription', '⌘'],
     ...(videoMenu ? [['videoMenu', 'menuVideoOptions', 'menuVideoOptionsDescription', '☰']] : []),
+    ['sidebar', 'menuSidebar', 'menuSidebarDescription', '◧'],
     ['information', 'menuInformation', 'menuInformationDescription', 'ⓘ']
   ];
   categories.forEach(([key, titleKey, descriptionKey, symbol], index) => {
@@ -502,6 +506,7 @@ export function userScriptStartUI() {
       'buttonMapReset'
     ],
     videoMenu: ['videoMenu'],
+    sidebar: ['sidebar'],
     information: ['version', 'platform', 'tvModel', 'webos', 'firmware', 'chipset',
       'cobalt', 'starboard', 'screenSize']
   };
@@ -864,7 +869,7 @@ export function userScriptStartUI() {
   const exceptionRows = new Map();
   const nameLookups = new Map();
   let resolvingName = false;
-  function channelAction(id, label, callback, parent = null, description = null) {
+  function createAction(id, label, callback, parent = null, description = null) {
     const row = document.createElement('div');
     row.classList.add('choice-wrapper');
     row.classList.add('ytaf-channel-action');
@@ -900,7 +905,7 @@ export function userScriptStartUI() {
   const channelTitle = document.createElement('div');
   channelTitle.classList.add('ytaf-channel-title');
   registerSetting('channelTitle', channelTitle);
-  const toggleException = channelAction('__sb_channel_toggle', '', () => {
+  const toggleException = createAction('__sb_channel_toggle', '', () => {
     const channel = currentChannel(window, document);
     if (!channel || channel.id !== displayedChannel?.id) {
       refreshChannelExceptions();
@@ -920,7 +925,7 @@ export function userScriptStartUI() {
   exceptionsPanel.id = '__sb_channel_panel';
   exceptionsPanel.classList.add('ytaf-channel-panel');
   let exceptionsOpen = false;
-  const exceptionsMenu = channelAction('__sb_channel_menu', text('sbChannelExceptions'), () => {
+  const exceptionsMenu = createAction('__sb_channel_menu', text('sbChannelExceptions'), () => {
     setExceptionsOpen(!exceptionsOpen);
   });
   exceptionsMenu.setAttribute('aria-controls', exceptionsPanel.id);
@@ -946,7 +951,7 @@ export function userScriptStartUI() {
       if (!entry) {
         const label = document.createElement('div');
         label.classList.add('desc');
-        const control = channelAction('__sb_exception_' + item.id, text('sbRemoveException'), () => {
+        const control = createAction('__sb_exception_' + item.id, text('sbRemoveException'), () => {
           const previous = normalizeExceptions(configRead(EXCLUSIONS_KEY));
           const oldIndex = previous.findIndex(channel => channel.id === item.id);
           const remaining = previous.filter(channel => channel.id !== item.id);
@@ -1040,6 +1045,14 @@ export function userScriptStartUI() {
     sponsorBlock.appendChild(row);
   });
   registerSetting('sponsorBlockCategories', sponsorBlock);
+
+  const sidebarSettings = createSidebarSettings({
+    doc: document, text, queueLabel: queueText('queue'), checkboxTools, createAction, focusItem,
+    entries: () => window.__ytafSidebarEntries,
+    read: () => configRead('hiddenSidebarItems'),
+    save: keys => configWrite('hiddenSidebarItems', keys)
+  });
+  registerSetting('sidebar', sidebarSettings.list);
 
   let buttonMappings = migrateButtonMappings(configRead(BUTTON_MAPPINGS_KEY), {
     visualizer: configRead('blueVisualizerGesture'),
@@ -1505,6 +1518,7 @@ export function userScriptStartUI() {
   selectPage(activePage);
 
   (document.body || document.documentElement).appendChild(uiContainer);
+  sidebarSettings.refresh();
 
   let latestFocus = null;
   let focusGuardFrame = null;
@@ -1645,6 +1659,7 @@ export function userScriptStartUI() {
         : null;
     suspendSpatialNavigation();
     if (activePage === 'videoMenu') videoMenu.refresh();
+    if (activePage === 'sidebar') sidebarSettings.refresh();
     applyVisibleContainerStyles();
     dispatchUiVisibilityChanged(true);
     pageScroll.reset();

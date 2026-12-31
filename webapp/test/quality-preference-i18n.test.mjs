@@ -5,6 +5,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { createSettingsHeader } from '../src/ui-header.mjs';
 import { createVideoMenuSettings } from '../src/video-menu-settings.mjs';
+import { createSidebarSettings } from '../src/sidebar-settings.mjs';
 import { createVideoMenu } from '../src/video-menu.mjs';
 import { queueText } from '../src/languages/queue.mjs';
 import { readTvInformation } from '../src/tv-information.mjs';
@@ -215,6 +216,8 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
 
   const context = vm.createContext({
     createVideoMenuSettings,
+    createSidebarSettings,
+    queueText: key => queueText(key, navigatorLanguages),
     window: {
       __ytafUiInitialized: false,
       __ytafVideoQueue: {
@@ -409,7 +412,7 @@ test('ui.js renders localized quality preference label and option values for Ger
 
 test('settings menu groups controls and hides inactive pages', () => {
   const ui = renderUiForLocale(['de']);
-  const pages = ['general', 'playback', 'appearance', 'sponsorblock', 'remote', 'videoMenu', 'information'];
+  const pages = ['general', 'playback', 'appearance', 'sponsorblock', 'remote', 'videoMenu', 'sidebar', 'information'];
   for (const page of pages) {
     const panel = ui.getElement('__ytaf_page_' + page);
     assert.ok(panel, page);
@@ -418,6 +421,56 @@ test('settings menu groups controls and hides inactive pages', () => {
   assert.ok(ui.getElement('__ytaf_page_playback').contains(ui.qualityControl));
   assert.ok(ui.getElement('__ytaf_page_appearance').contains(ui.getElement('__oled_black_theme')));
   assert.ok(ui.getElement('__ytaf_page_sponsorblock').contains(ui.getElement('__sponsorblock_hook')));
+});
+
+test('sidebar switches support OK, pointer, focus return and restoring every entry', () => {
+  const ui = renderUiForLocale(['de']);
+  ui.key('Green', 404);
+  ui.click('__ytaf_category_sidebar');
+  const page = ui.getElement('__ytaf_page_sidebar');
+  assert.equal(page.children[0].textContent, 'Seitenleiste');
+  const controls = page.querySelectorAll('[tabindex]');
+  assert.deepEqual(controls.map(el => el.id), ['account', 'search', 'home', 'library', 'subscriptions',
+    'queue', 'music', 'live', 'movies', 'gaming', 'podcasts', 'settings', 'reset'].map(k => '__sidebar_' + k));
+  assert.equal(ui.getElement('__sidebar_queue').getAttribute('aria-label'), 'Warteschlange');
+  ui.key('ArrowRight', 39);
+  assert.equal(ui.active().getAttribute('aria-label'), 'Konto wechseln');
+  ui.key('Enter', 13);
+  assert.equal(ui.active().getAttribute('aria-checked'), 'false');
+  ui.click('__sidebar_settings');
+  assert.deepEqual([...ui.getConfig('hiddenSidebarItems')], ['account', 'settings']);
+  ui.key('ArrowUp', 38);
+  ui.key('ArrowDown', 40);
+  ui.key('ArrowLeft', 37);
+  ui.key('ArrowUp', 38);
+  ui.key('ArrowDown', 40);
+  ui.key('ArrowRight', 39);
+  assert.equal(ui.active().id, '__sidebar_settings');
+  assert.equal(ui.active().hasAttribute('checked'), false);
+  ui.key('ArrowDown', 40);
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('hiddenSidebarItems').length, 0);
+  assert.equal(ui.active().id, '__sidebar_account');
+  assert.ok(controls.slice(0, -1).every(row => row.getAttribute('aria-checked') === 'true'));
+});
+
+test('a sidebar with just one remaining destination stays navigable', () => {
+  const ui = renderUiForLocale(['en']);
+  ui.key('Green', 404);
+  ui.click('__ytaf_category_sidebar');
+  ui.key('ArrowRight', 39);
+  for (let i = 0; i < 12; i++) {
+    if (i) ui.key('ArrowDown', 40);
+    ui.key('Enter', 13);
+  }
+  assert.equal(ui.active().id, '__sidebar_settings');
+  assert.equal(ui.active().getAttribute('aria-checked'), 'true');
+  assert.equal(ui.getConfig('hiddenSidebarItems').length, 11);
+  ui.key('ArrowUp', 38);
+  ui.key('Enter', 13);
+  ui.key('ArrowDown', 40);
+  ui.key('Enter', 13);
+  assert.equal(ui.active().getAttribute('aria-checked'), 'false');
 });
 
 test('video menu switches and D-pad reordering retain focus, persist and reset', () => {
