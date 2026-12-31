@@ -81,6 +81,7 @@ export default {
     aiSList: "Yapay zekâ kanallarını gizle (AiSList)",
     feedFilterHint: "Değişiklikler yeni yüklenen içeriklere uygulanır.",
     hideMembersOnlyVideos: "Üyelere özel videoları gizle",
+    hideWatchedVideos: "En az %90’ı izlenen videoları gizle",
     adblock: "Reklamları engelle",
     startupPage: "Başlangıç sayfası",
     startupPageHome: "Ana sayfa",

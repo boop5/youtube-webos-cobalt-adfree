@@ -81,6 +81,7 @@ export default {
     aiSList: "Sembunyikan channel AI (AiSList)",
     feedFilterHint: "Perubahan berlaku untuk konten yang baru dimuat.",
     hideMembersOnlyVideos: "Sembunyikan video khusus member",
+    hideWatchedVideos: "Sembunyikan video yang sudah ditonton (90% atau lebih)",
     adblock: "Blokir iklan",
     startupPage: "Halaman awal",
     startupPageHome: "Beranda",

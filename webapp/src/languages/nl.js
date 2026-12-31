@@ -81,6 +81,7 @@ export default {
     aiSList: 'AI-kanalen verbergen (AiSList)',
     feedFilterHint: 'Wijzigingen gelden voor nieuw geladen inhoud.',
     hideMembersOnlyVideos: 'Video’s alleen voor leden verbergen',
+    hideWatchedVideos: 'Bekeken video’s verbergen (90% of meer)',
     adblock: 'Advertenties blokkeren', startupPage: 'Startpagina', startupPageHome: 'Home', startupPageSubscriptions: 'Abonnementen', startupPageShorts: 'Shorts', startupPageLibrary: 'Bibliotheek', muteStartupSound: 'Opstartgeluid dempen', autoLogin: 'Accountselectie automatisch overslaan', sponsorblock: 'SponsorBlock inschakelen', ryd: 'Aantal dislikes tonen', shorts: 'YouTube Shorts blokkeren', oledBlackTheme: 'Puur zwarte OLED-menu’s',
     hideEndscreenCards: 'Eindschermkaarten verbergen',
     onScreenClock: 'Klok op scherm',

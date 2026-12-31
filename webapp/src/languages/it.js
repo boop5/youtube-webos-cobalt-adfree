@@ -81,6 +81,7 @@ export default {
     aiSList: 'Nascondi i canali IA (AiSList)',
     feedFilterHint: 'Le modifiche si applicano al caricamento dei contenuti.',
     hideMembersOnlyVideos: 'Nascondi i video riservati agli abbonati',
+    hideWatchedVideos: 'Nascondi i video già visti (almeno il 90%)',
     adblock: 'Blocca pubblicità',
     startupPage: 'Pagina iniziale',
     startupPageHome: 'Home',

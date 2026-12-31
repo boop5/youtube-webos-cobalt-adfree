@@ -81,6 +81,7 @@ export default {
     aiSList: "Dölj AI-kanaler (AiSList)",
     feedFilterHint: "Ändringar gäller för innehåll som läses in efteråt.",
     hideMembersOnlyVideos: "Dölj videor endast för medlemmar",
+    hideWatchedVideos: "Dölj videor du sett minst 90 % av",
     adblock: "Blockera annonser",
     startupPage: "Startsida",
     startupPageHome: "Hem",

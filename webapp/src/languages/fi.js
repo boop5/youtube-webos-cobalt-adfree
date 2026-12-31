@@ -81,6 +81,7 @@ export default {
     aiSList: "Piilota tekoälykanavat (AiSList)",
     feedFilterHint: "Muutokset näkyvät, kun sisältöä ladataan.",
     hideMembersOnlyVideos: "Piilota vain jäsenille tarkoitetut videot",
+    hideWatchedVideos: "Piilota katsotut videot (vähintään 90 %)",
     adblock: "Estä mainokset",
     startupPage: "Aloitussivu",
     startupPageHome: "Etusivu",

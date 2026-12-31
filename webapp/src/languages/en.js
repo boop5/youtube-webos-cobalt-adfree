@@ -81,6 +81,7 @@ export default {
     aiSList: 'Hide AI channels (AiSList)',
     feedFilterHint: 'Changes apply to newly loaded content.',
     hideMembersOnlyVideos: 'Hide members-only videos',
+    hideWatchedVideos: 'Hide watched videos (90% or more)',
     adblock: 'Enable AdBlocking',
     startupPage: 'Startup page',
     startupPageHome: 'Home',

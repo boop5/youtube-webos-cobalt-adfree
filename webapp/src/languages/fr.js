@@ -81,6 +81,7 @@ export default {
     aiSList: 'Masquer les chaînes d’IA (AiSList)',
     feedFilterHint: 'Les changements s’appliquent au chargement du contenu.',
     hideMembersOnlyVideos: 'Masquer les vidéos réservées aux membres',
+    hideWatchedVideos: 'Masquer les vidéos vues à 90 % ou plus',
     adblock: 'Bloquer les publicités', startupPage: 'Page de démarrage', startupPageHome: 'Accueil', startupPageSubscriptions: 'Abonnements', startupPageShorts: 'Shorts', startupPageLibrary: 'Bibliothèque', muteStartupSound: 'Couper le son de démarrage', autoLogin: 'Ignorer automatiquement le choix du compte', sponsorblock: 'Activer SponsorBlock', ryd: 'Afficher le nombre de dislikes', shorts: 'Bloquer YouTube Shorts', oledBlackTheme: 'Menus OLED noir pur',
     hideEndscreenCards: 'Masquer les fiches de fin',
     onScreenClock: 'Horloge à l’écran',

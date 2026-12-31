@@ -81,6 +81,7 @@ export default {
     aiSList: "Sakrij kanale s AI sadržajem (AiSList)",
     feedFilterHint: "Promjene vrijede za novoučitani sadržaj.",
     hideMembersOnlyVideos: "Sakrij videozapise samo za članove",
+    hideWatchedVideos: "Sakrij pogledane videozapise (90 % ili više)",
     adblock: "Blokiraj oglase",
     startupPage: "Početna stranica pri pokretanju",
     startupPageHome: "Početna",

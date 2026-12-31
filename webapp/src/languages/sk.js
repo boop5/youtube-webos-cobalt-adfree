@@ -81,6 +81,7 @@ export default {
     aiSList: "Skryť kanály s AI obsahom (AiSList)",
     feedFilterHint: "Zmeny sa prejavia pri načítaní obsahu.",
     hideMembersOnlyVideos: "Skryť videá iba pre členov",
+    hideWatchedVideos: "Skryť pozreté videá (od 90 %)",
     adblock: "Blokovať reklamy",
     startupPage: "Úvodná stránka",
     startupPageHome: "Domov",

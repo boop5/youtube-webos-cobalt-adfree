@@ -81,6 +81,7 @@ export default {
     aiSList: "Ascunde canalele cu conținut AI (AiSList)",
     feedFilterHint: "Modificările se aplică la încărcarea conținutului.",
     hideMembersOnlyVideos: "Ascunde videoclipurile doar pentru membri",
+    hideWatchedVideos: "Ascunde videoclipurile vizionate (cel puțin 90%)",
     adblock: "Blochează reclamele",
     startupPage: "Pagina de pornire",
     startupPageHome: "Acasă",

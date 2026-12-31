@@ -81,6 +81,7 @@ export default {
     aiSList: "Скриване на канали с ИИ (AiSList)",
     feedFilterHint: "Промените важат за новозаредено съдържание.",
     hideMembersOnlyVideos: "Скрий видеоклиповете само за членове",
+    hideWatchedVideos: "Скрий гледаните видеоклипове (90% или повече)",
     adblock: "Блокирай рекламите",
     startupPage: "Страница при стартиране",
     startupPageHome: "Начало",

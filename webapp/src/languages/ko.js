@@ -81,6 +81,7 @@ export default {
     aiSList: "AI 채널 숨기기 (AiSList)",
     feedFilterHint: "새로 불러온 콘텐츠부터 변경 사항이 적용됩니다.",
     hideMembersOnlyVideos: "회원 전용 동영상 숨기기",
+    hideWatchedVideos: "90% 이상 시청한 동영상 숨기기",
     adblock: "광고 차단",
     startupPage: "시작 페이지",
     startupPageHome: "홈",

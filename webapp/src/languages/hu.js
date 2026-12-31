@@ -81,6 +81,7 @@ export default {
     aiSList: "MI-csatornák elrejtése (AiSList)",
     feedFilterHint: "A módosítás az újonnan betöltött tartalmakra vonatkozik.",
     hideMembersOnlyVideos: "Csak tagoknak szóló videók elrejtése",
+    hideWatchedVideos: "Megnézett videók elrejtése (legalább 90%)",
     adblock: "Hirdetések blokkolása",
     startupPage: "Kezdőoldal indításkor",
     startupPageHome: "Kezdőlap",

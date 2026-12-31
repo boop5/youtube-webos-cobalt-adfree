@@ -82,6 +82,7 @@ export default {
     aiSList: 'Скрывать каналы с ИИ-контентом (AiSList)',
     feedFilterHint: 'Изменения вступят в силу при загрузке контента.',
     hideMembersOnlyVideos: 'Скрывать видео только для спонсоров',
+    hideWatchedVideos: 'Скрывать просмотренные видео (от 90 %)',
     adblock: 'Блокировка рекламы (AdBlock)',
     startupPage: 'Стартовая страница',
     startupPageHome: 'Главная',

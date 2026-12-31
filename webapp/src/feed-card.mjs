@@ -61,3 +61,44 @@ export function isMembersOnlyVideo(entry) {
   const card = feedCard(entry);
   return Boolean(card && (card.isMembersOnly === true || hasMembersBadge(card)));
 }
+
+// Only inspect the video's own resume marker. Live progress, preview times
+// and playback commands are not evidence that the viewer watched a video.
+export function watchProgress(card) {
+  if (!card) return 0;
+  if (card.isWatched === true) return 100;
+  const overlays = card.header?.tileHeaderRenderer?.thumbnailOverlays ||
+    card.contentImage?.thumbnailViewModel?.overlays || card.thumbnailOverlays;
+  if (!Array.isArray(overlays)) return 0;
+  for (const item of overlays) {
+    const raw = item?.thumbnailOverlayResumePlaybackRenderer?.percentDurationWatched ??
+      item?.thumbnailBottomOverlayViewModel?.progressBar?.thumbnailOverlayProgressBarViewModel?.startPercent;
+    const percent = typeof raw === 'string' && /^\d{1,3}(?:\.\d+)?$/.test(raw) ? Number(raw) : raw;
+    if (Number.isFinite(percent) && percent > 0 && percent <= 100) return percent;
+  }
+  return 0;
+}
+
+export function isWatchedVideo(entry) {
+  return watchProgress(feedCard(entry)) >= 90;
+}
+
+// Pagination often has no browse endpoint. The TV uses #/ for Home and
+// #/browse?c=… for its other pages. Keep search, channels, saved lists and
+// history available for deliberate replays.
+export function isRecommendationFeed(response, hash = '') {
+  const contents = response.contents;
+  if (contents?.singleColumnWatchNextResults || contents?.twoColumnSearchResultsRenderer ||
+      contents?.sectionListRenderer?.targetId === 'search-feed' || response.searchEndpoint) return false;
+  const current = response.currentBrowseEndpoint;
+  const id = current?.browseEndpoint?.browseId || current?.browseId || response.browseEndpoint?.browseId ||
+    response.endpoint?.browseEndpoint?.browseId || contents?.tvBrowseRenderer?.browseId || response.browseId ||
+    /(?:^#\/browse\/|[?&]c=)([^/?&#]+)/.exec(hash)?.[1];
+  if (id) return /^(default|FEwhat_to_watch|FEtopics(?:_[a-z0-9_]+)?|FEsubscriptions)$/.test(id);
+  if (/^#\/watch\?/.test(hash)) {
+    const more = response.continuationContents;
+    return Boolean(more?.horizontalListContinuation || more?.sectionListContinuation);
+  }
+  if (/[?&](?:list=|topic=library\b)/.test(hash)) return false;
+  return !hash || /^#\/(?:browse)?(?:\?|$)/.test(hash);
+}

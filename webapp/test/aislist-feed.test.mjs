@@ -5,7 +5,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import * as adFilters from '../src/ad-response-filter.mjs';
 import { createAiSList } from '../src/aislist.mjs';
-import { isMembersOnlyVideo } from '../src/feed-card.mjs';
+import { isMembersOnlyVideo, isRecommendationFeed, isWatchedVideo } from '../src/feed-card.mjs';
 import * as shortsFilters from '../src/shorts-response-filter.mjs';
 import { rememberChannel } from '../src/sponsorblock-policy.mjs';
 import { HIDE_ENDSCREEN_CARDS_CONFIG_KEY } from '../src/endscreen-cards-block.mjs';
@@ -23,6 +23,10 @@ const tile = (videoId, fields = {}) => ({
 });
 const blocked = tile('aaaaaaaaaaa', { channelId: listed });
 const kept = tile('bbbbbbbbbbb', { channelId: other });
+const progress = percentDurationWatched => ({ thumbnailOverlayResumePlaybackRenderer: { percentDurationWatched } });
+const finished = tile('ccccccccccc', {
+  header: { tileHeaderRenderer: { thumbnailOverlays: [progress(90)] } }
+});
 const shelf = (items) => ({
   shelfRenderer: { content: { horizontalListRenderer: { items } } }
 });
@@ -46,6 +50,8 @@ function preload(window = {}) {
     ...shortsFilters,
     createAiSList,
     isMembersOnlyVideo,
+    isRecommendationFeed,
+    isWatchedVideo,
     isListedId: (id) => id === listed,
     rememberChannel,
     HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
@@ -157,6 +163,79 @@ test('membership, channel and ad filters can change independently between pages'
   assert.deepEqual(grid().items, [membersTile, kept]);
   config.hideMembersOnlyVideos = true;
   assert.deepEqual(grid(), { items: [kept], selectedIndex: 0, initialSelectedIndex: 0 });
+});
+
+test('watched video setting hides completed Home tiles and keeps the selected unfinished video', () => {
+  const { config, parse } = preload({ location: { hash: '#/' } });
+  const started = tile('ddddddddddd', {
+    header: { tileHeaderRenderer: { thumbnailOverlays: [progress(89)] } }
+  });
+  const page = { contents: { gridRenderer: { items: [finished, started, kept], selectedIndex: 1 } } };
+  config.enableAiSList = config.hideMembersOnlyVideos = false;
+  assert.deepEqual(parse(page), page);
+  config.hideWatchedVideos = true;
+  assert.deepEqual(parse(page).contents.gridRenderer, { items: [started, kept], selectedIndex: 0 });
+  config.hideWatchedVideos = false;
+  assert.deepEqual(parse(page), page);
+});
+
+test('watched filtering follows recommendation pages and keeps personal lists and history intact', () => {
+  const { config, parse, window } = preload({ location: { hash: '#/' },
+    __ytafVideoQueue: { isDiscoveryResponse: data => data.prefetch, filterResponse() {} }
+  });
+  config.hideWatchedVideos = true;
+  const page = { continuationContents: { gridContinuation: { items: [finished, kept] } } };
+  for (const hash of ['', '#/', '#/browse?c=FEsubscriptions', '#/browse/FEtopics', '#/browse?c=FEtopics_music']) {
+    window.location.hash = hash;
+    assert.deepEqual(parse(page).continuationContents.gridContinuation.items, [kept], hash);
+  }
+  for (const hash of ['#/search?q=test', '#/browse?c=FEhistory', '#/browse/FElibrary', '#/browse?c=FEmy_youtube',
+    '#/?list=PL123', '#/?topic=library', '#/browse?list=WL',
+    '#/browse?c=VLWL', '#/browse?c=VLPLabc', '#/browse?c=UCabc', '#/watch?v=aaaaaaaaaaa&list=PLabc']) {
+    window.location.hash = hash;
+    assert.deepEqual(parse(page), page, hash);
+  }
+  window.location.hash = '#/';
+  // Discover prefetch happens on Home, before a route change.
+  for (const response of [
+    { ...page, prefetch: true }, { ...page, currentBrowseEndpoint: browse('FEhistory') },
+    { ...page, endpoint: browse('FElibrary') }, { ...page, currentBrowseEndpoint: { browseId: 'FEhistory' } },
+    { contents: { tvBrowseRenderer: { browseId: 'FElibrary', contents: [finished] } } },
+    { contents: { sectionListRenderer: { contents: [finished] } }, ...browse('VLWL') },
+    { contents: { twoColumnSearchResultsRenderer: { contents: [finished] } } }
+  ]) assert.deepEqual(parse(response), response);
+});
+
+test('only recommendations under the player are filtered, including bundled watch responses', () => {
+  const { config, parse } = preload({ location: { hash: '#/watch?v=aaaaaaaaaaa&list=PLabc' } });
+  config.hideWatchedVideos = true;
+  const queue = shelf([finished]);
+  queue.shelfRenderer.ytafVideoQueueShelf = true;
+  const next = {
+    autoplay: { contents: [finished] }, playlist: { contents: [finished] },
+    pivot: { sectionListRenderer: { contents: [queue, shelf([finished, kept]), shelf([finished])] } }
+  };
+  for (const extra of [{}, { playerResponse: { videoDetails: { videoId: 'aaaaaaaaaaa' } } }]) {
+    const response = { contents: { singleColumnWatchNextResults: next }, ...extra };
+    const filtered = parse(response);
+    assert.deepEqual(filtered.contents.singleColumnWatchNextResults, {
+      ...next, pivot: { sectionListRenderer: { contents: [queue, shelf([kept])] } }
+    });
+    assert.deepEqual(filtered.playerResponse, response.playerResponse);
+    config.hideWatchedVideos = false;
+    assert.deepEqual(parse(response), response);
+    config.hideWatchedVideos = true;
+  }
+});
+
+test('pagination of watch recommendations excludes watched cards and preserves playlist updates', () => {
+  const { config, parse } = preload({ location: { hash: '#/watch?v=aaaaaaaaaaa' } });
+  config.hideWatchedVideos = true;
+  for (const type of ['horizontalListContinuation', 'sectionListContinuation', 'playlistPanelContinuation']) {
+    const page = { continuationContents: { [type]: { items: [finished, kept] } } };
+    assert.deepEqual(parse(page).continuationContents[type].items,
+      type === 'playlistPanelContinuation' ? [finished, kept] : [kept]);
+  }
 });
 
 test('guides, playback, playlists and non-feed metadata are left intact', () => {

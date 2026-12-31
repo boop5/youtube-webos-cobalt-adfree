@@ -18,6 +18,12 @@ This fork adds [AiSList](https://github.com/Override92/AiSList) channel filterin
 
 For a one-time installation you can also use the TV IPK from the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest) in **Install app from a URL or file**.
 
+## Watched videos
+
+The app hides watched videos by default on Home, in Subscriptions, in topic feeds and among recommendations under the player. Open **GREEN → General → Hide watched videos (90% or more)** (**GRÜN → Allgemein → Gesehene Videos ausblenden (ab 90 %)**) to change this. Reopen the feed to see the change.
+
+The filter reads the watch progress or watched flag on each card. Videos without this information stay visible. You can still find videos in search, on channel pages, in your library, in history and in playlists. The filter makes no extra requests and stores no viewing history. Discover keeps its own selection rules.
+
 ## Members-only videos
 
 The app hides videos marked **Members only** in newly loaded feeds, search results and recommendations by default. To show them, turn off **GREEN → General → Hide members-only videos** (**GRÜN → Allgemein → Videos nur für Mitglieder ausblenden** in German) and reopen the feed.
@@ -60,6 +66,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 - YouTube for LG webOS TVs
 - [AiSList channel filtering](#aislist)
 - [Hide members-only videos](#members-only-videos)
+- [Hide watched videos](#watched-videos)
 - Advertisement blocking
 - SponsorBlock with per-channel exceptions
 - Experimental [Widevine DRM playback](#widevine-drm) on supported devices

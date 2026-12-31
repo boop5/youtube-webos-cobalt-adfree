@@ -81,6 +81,7 @@ export default {
     aiSList: "Сакриј канале са ВИ садржајем (AiSList)",
     feedFilterHint: "Измене важе за новоучитани садржај.",
     hideMembersOnlyVideos: "Сакриј видео снимке само за чланове",
+    hideWatchedVideos: "Сакриј погледане снимке (90% или више)",
     adblock: "Блокирај огласе",
     startupPage: "Страница при покретању",
     startupPageHome: "Почетна",

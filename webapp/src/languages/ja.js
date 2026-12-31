@@ -81,6 +81,7 @@ export default {
     aiSList: "AI チャンネルを非表示にする（AiSList）",
     feedFilterHint: "変更は新たに読み込んだコンテンツに適用されます。",
     hideMembersOnlyVideos: "メンバー限定動画を非表示にする",
+    hideWatchedVideos: "90%以上視聴した動画を非表示にする",
     adblock: "広告をブロック",
     startupPage: "起動時のページ",
     startupPageHome: "ホーム",

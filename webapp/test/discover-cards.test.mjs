@@ -109,6 +109,14 @@ test('subscriptions use the active grid and drop watched or otherwise filtered c
   } } }, () => false), { items: [], continuation: 'more' });
 });
 
+test('explicit watched markers stay available as Discover history seeds only', () => {
+  const seen = tile(first, { isWatched: true });
+  const page = { contents: [seen] };
+  assert.deepEqual(readHistory(page).items, [{ id: first, title: 'Box' }]);
+  assert.deepEqual(readSubscriptions(page), []);
+  assert.deepEqual(readSuggestions(pivot(shelf([seen]))), []);
+});
+
 test('invalid cards and unsafe thumbnails do not leak through', () => {
   for (const url of ['https://i.ytimg.com.evil.test/image', 'data:image/png;base64,abc', thumb + '")']) {
     const unsafe = tile(first, { header: { tileHeaderRenderer: { thumbnail: { thumbnails: [{ url }] } } } });

@@ -3,6 +3,7 @@ const defaultConfig = {
   enableAdBlock: true,
   enableAiSList: true,
   hideMembersOnlyVideos: true,
+  hideWatchedVideos: true,
   videoMenu: [],
   hiddenSidebarItems: [],
   startupPage: 'home',

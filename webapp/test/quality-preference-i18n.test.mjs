@@ -144,6 +144,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
     enableAdBlock: true,
     enableAiSList: true,
     hideMembersOnlyVideos: true,
+    hideWatchedVideos: true,
     startupPage: 'home',
     muteStartupSound: false,
     qualityPreference: initialQualityPreference,
@@ -600,6 +601,27 @@ test('the remote can toggle members-only videos independently in General', () =>
   assert.equal(ui.getConfig('enableAdBlock'), true);
   ui.key('Enter', 13);
   assert.equal(ui.getConfig('hideMembersOnlyVideos'), true);
+});
+
+test('watched videos can be toggled in General with OK or the pointer', () => {
+  const ui = renderUiForLocale(['de-DE']);
+  ui.key('Green', 404);
+  ui.key('ArrowRight', 39);
+  for (let i = 0; i < 3; i++) ui.key('ArrowDown', 40);
+  const control = ui.active();
+  assert.equal(control.id, '__hide_watched_videos');
+  const [label, hint] = control.parentElement.children[1].children;
+  assert.equal(label.textContent, 'Gesehene Videos ausblenden (ab 90 %)');
+  assert.match(hint.textContent, /neu geladen/);
+  assert.ok(control.hasAttribute('checked'));
+  ui.click(control.id);
+  assert.equal(ui.getConfig('hideWatchedVideos'), false);
+  assert.equal(ui.getConfig('hideMembersOnlyVideos'), true);
+  ui.key('Enter', 13);
+  assert.equal(ui.getConfig('hideWatchedVideos'), true);
+  // A synthetic click immediately following OK must not toggle twice.
+  ui.click(control.id);
+  assert.equal(ui.getConfig('hideWatchedVideos'), true);
 });
 
 test('pointer selects categories and toggles existing settings', () => {
@@ -1165,7 +1187,7 @@ test('green menu groups all settings in the intended DOM and D-pad order', () =>
     const focusIds = page => ui.getElement('__ytaf_page_' + page)
       .querySelectorAll('[tabindex]').filter(row => row.tabIndex > 0).map(row => row.id);
     assert.deepEqual(focusIds('general'), [
-      '__adblock', '__aislist', '__hide_members_only_videos', '__startup_page',
+      '__adblock', '__aislist', '__hide_members_only_videos', '__hide_watched_videos', '__startup_page',
       '__auto_login', '__mute_startup_sound'
     ]);
     assert.deepEqual(focusIds('playback'), [

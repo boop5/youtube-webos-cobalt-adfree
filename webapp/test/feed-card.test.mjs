@@ -1,10 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isMembersOnlyVideo } from '../src/feed-card.mjs';
+import { isMembersOnlyVideo, isWatchedVideo } from '../src/feed-card.mjs';
 
 const style = 'BADGE_STYLE_TYPE_MEMBERS_ONLY';
 const badges = [{ metadataBadgeRenderer: { style, label: 'メンバー限定' } }];
+
+test('watched videos use explicit flags or reliable progress on the video thumbnail only', () => {
+  const resume = value => [{ thumbnailOverlayResumePlaybackRenderer: { percentDurationWatched: value } }];
+  const lockup = startPercent => ({ lockupViewModel: {
+    contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
+    contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: {
+      progressBar: { thumbnailOverlayProgressBarViewModel: { startPercent } }
+    } }] } }
+  } });
+  for (const entry of [
+    { tileRenderer: { isWatched: true } },
+    { videoRenderer: { thumbnailOverlays: resume(100) } },
+    { compactVideoRenderer: { thumbnailOverlays: resume(95) } },
+    { gridVideoRenderer: { thumbnailOverlays: resume(90) } },
+    { richItemRenderer: { content: lockup(90) } },
+    lockup(99.5),
+    lockup('90'),
+    { videoRenderer: { thumbnailOverlays: resume('100') } }
+  ]) assert.equal(isWatchedVideo(entry), true);
+
+  for (const value of [-1, 0, 89.99, 101, Infinity, NaN, undefined, null, true, '100%', [100]]) {
+    assert.equal(isWatchedVideo(lockup(value)), false);
+    assert.equal(isWatchedVideo({ tileRenderer: {
+      header: { tileHeaderRenderer: { thumbnailOverlays: resume(value) } }
+    } }), false);
+  }
+  for (const entry of [
+    null, {}, { videoRenderer: { isWatched: 'false', title: 'Watched', thumbnailOverlays: {} } },
+    { tileRenderer: { contentType: 'TILE_CONTENT_TYPE_PLAYLIST', isWatched: true } },
+    { channelRenderer: { isWatched: true } }, { playlistVideoRenderer: { isWatched: true } },
+    { tileRenderer: { menu: { items: [lockup(100)] } } }
+  ]) assert.equal(isWatchedVideo(entry), false);
+});
 
 test('identifies members-only badges on video results regardless of UI language', () => {
   for (const renderer of ['videoRenderer', 'compactVideoRenderer', 'gridVideoRenderer', 'reelItemRenderer']) {

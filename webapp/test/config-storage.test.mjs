@@ -53,6 +53,15 @@ test('members-only filtering defaults on and remembers the choice across upgrade
   assert.equal(load(storage).configRead('hideMembersOnlyVideos'), true);
 });
 
+test('watched videos default to hidden on upgrade and the viewer can opt out', () => {
+  for (const storage of [{}, { [KEY]: JSON.stringify({ hideMembersOnlyVideos: false }) }]) {
+    const settings = load(storage);
+    assert.equal(settings.configRead('hideWatchedVideos'), true);
+    settings.configWrite('hideWatchedVideos', false);
+    assert.equal(load(storage).configRead('hideWatchedVideos'), false);
+  }
+});
+
 test('sidebar preferences default to visible, persist and tolerate invalid values', () => {
   const storage = { [KEY]: JSON.stringify({ enableShorts: false }) };
   const settings = load(storage);

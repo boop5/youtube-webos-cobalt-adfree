@@ -81,6 +81,7 @@ export default {
     aiSList: "Приховувати канали з ШІ-контентом (AiSList)",
     feedFilterHint: "Зміни набудуть чинності під час завантаження вмісту.",
     hideMembersOnlyVideos: "Приховувати відео лише для спонсорів",
+    hideWatchedVideos: "Приховувати переглянуті відео (від 90 %)",
     adblock: "Блокувати рекламу",
     startupPage: "Початкова сторінка",
     startupPageHome: "Головна",

@@ -81,6 +81,7 @@ export default {
     aiSList: 'KI-Kanäle ausblenden (AiSList)',
     feedFilterHint: 'Änderungen gelten für neu geladene Inhalte.',
     hideMembersOnlyVideos: 'Videos nur für Mitglieder ausblenden',
+    hideWatchedVideos: 'Gesehene Videos ausblenden (ab 90 %)',
     adblock: 'Werbung blockieren',
     startupPage: 'Startseite',
     startupPageHome: 'Home',

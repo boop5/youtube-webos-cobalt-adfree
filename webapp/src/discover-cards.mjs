@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { hasExplicitAdMetadata } from './ad-response-filter.mjs';
 import { cardOwner } from './aislist.mjs';
+import { watchProgress } from './feed-card.mjs';
 import { isShortsResponseEntry } from './shorts-response-filter.mjs';
 import { cardInfo } from './video-queue.mjs';
 
@@ -23,12 +24,6 @@ function nextToken(node) {
   const token = next?.nextContinuationData?.continuation ||
     node.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token;
   return typeof token === 'string' && token ? token : null;
-}
-
-function watched(overlays) {
-  return Array.isArray(overlays) && overlays.some(item =>
-    item?.thumbnailOverlayResumePlaybackRenderer?.percentDurationWatched > 0 ||
-    item?.thumbnailBottomOverlayViewModel?.progressBar?.thumbnailOverlayProgressBarViewModel?.startPercent > 0);
 }
 
 function thumbnailUrl(images) {
@@ -56,7 +51,7 @@ function readPage(root, history, allow) {
       if (!info || typeof info.title !== 'string' || seen.has(info.id) || hasExplicitAdMetadata(node)) return;
       const overlays = card.header?.tileHeaderRenderer?.thumbnailOverlays ||
         card.contentImage?.thumbnailViewModel?.overlays;
-      if ((overlays && !Array.isArray(overlays)) || (!history && watched(overlays))) return;
+      if ((overlays && !Array.isArray(overlays)) || (!history && watchProgress(card) > 0)) return;
       if (allow && !allow(node)) return;
       const video = { id: info.id, title: info.title, ...info.details() };
       const owner = cardOwner(card);

@@ -81,6 +81,7 @@ export default {
     aiSList: "Ẩn các kênh AI (AiSList)",
     feedFilterHint: "Thay đổi áp dụng cho nội dung được tải sau đó.",
     hideMembersOnlyVideos: "Ẩn video dành riêng cho hội viên",
+    hideWatchedVideos: "Ẩn video đã xem (từ 90% trở lên)",
     adblock: "Chặn quảng cáo",
     startupPage: "Trang khi khởi động",
     startupPageHome: "Trang chủ",

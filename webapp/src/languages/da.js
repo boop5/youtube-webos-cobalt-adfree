@@ -81,6 +81,7 @@ export default {
     aiSList: "Skjul AI-kanaler (AiSList)",
     feedFilterHint: "Ændringer gælder for nyindlæst indhold.",
     hideMembersOnlyVideos: "Skjul videoer kun for medlemmer",
+    hideWatchedVideos: "Skjul sete videoer (mindst 90 %)",
     adblock: "Bloker annoncer",
     startupPage: "Startside",
     startupPageHome: "Hjem",

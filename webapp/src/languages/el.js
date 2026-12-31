@@ -81,6 +81,7 @@ export default {
     aiSList: "Απόκρυψη καναλιών AI (AiSList)",
     feedFilterHint: "Οι αλλαγές ισχύουν για περιεχόμενο που φορτώνεται από εδώ και πέρα.",
     hideMembersOnlyVideos: "Απόκρυψη βίντεο μόνο για μέλη",
+    hideWatchedVideos: "Απόκρυψη βίντεο που έχετε δει (90% και άνω)",
     adblock: "Αποκλεισμός διαφημίσεων",
     startupPage: "Σελίδα εκκίνησης",
     startupPageHome: "Αρχική",

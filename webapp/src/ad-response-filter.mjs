@@ -502,6 +502,8 @@ function stripAdditionalNode(value, depth, owner, nodeKey, removeAds, removeCard
   if (!value || typeof value !== 'object' || depth > 32) {
     return 0;
   }
+  // Cached watch responses may already contain the viewer's local queue.
+  if (nodeKey === 'shelfRenderer' && value.ytafVideoQueueShelf) return 0;
 
   let changed = false;
 
