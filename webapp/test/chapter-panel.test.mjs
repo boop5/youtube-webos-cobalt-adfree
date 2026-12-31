@@ -19,7 +19,7 @@ function setup() {
       removeChild(item) { children.splice(children.indexOf(item), 1); item.parentNode = null; },
       contains: item => child === item || children.some(c => c.contains(item)),
       querySelectorAll: selector => children.flatMap(c => [
-        ...(c.localName === selector || c.classList.contains(selector.slice(1)) ? [c] : []),
+        ...(selector.split(', ').some(s => c.localName === s || c.classList.contains(s.slice(1))) ? [c] : []),
         ...c.querySelectorAll(selector)
       ]),
       querySelector: selector => child.querySelectorAll(selector)[0],
@@ -45,7 +45,7 @@ function setup() {
   const data = { video_id: id };
   doc.getElementById = () => ({ getVideoData: () => data });
   const bar = node('ytlr-progress-bar', body);
-  bar.__instance = { props: { videoId: id } };
+  bar.__instance = { props: { videoId: id, focused: true, isHidden: false } };
   const renderer = node('ytlr-multi-markers-player-bar-renderer', bar);
   const chapters = Array.from({length: 10}, (_, i) => ({ title: 'Chapter ' + i, start: 60 * i }));
   renderer.__instance = {props: {data: {chapters}}};
@@ -67,8 +67,87 @@ function setup() {
   }
   const rows = () => body.querySelectorAll('.ytaf-chapter-row');
   const selected = () => body.querySelector('.ytaf-chapter-selected')?.querySelector('.ytaf-chapter-title').textContent;
-  return { win, doc, bar, title, video, data, panel, send, press, rows, selected, chapters, observers };
+  const focused = () => title.classList.contains('ytaf-chapter-focused');
+  return { win, doc, bar, title, video, data, panel, send, press, rows, selected, focused, chapters, observers };
 }
+
+test('Up from the seek bar selects the title and OK opens without confirming a chapter', () => {
+  const p = setup();
+  const key = (type, keyCode) => p.send(type, p.doc.body, {keyCode});
+  assert.equal(p.press(13), false);
+  for (const type of ['keydown', 'keydown', 'keyup']) assert.equal(key(type, 38), true);
+  assert.equal(p.focused(), true);
+  assert.equal(p.panel.isOpen(), false);
+  for (const type of ['keydown', 'keypress', 'keydown', 'keyup']) assert.equal(key(type, 13), true);
+  assert.equal(p.focused(), false);
+  assert.equal(p.send('click', p.rows()[0], {detail: 0}), true);
+  assert.equal(p.selected(), 'Chapter 1');
+  assert.equal(p.press(40), true);
+  assert.equal(p.selected(), 'Chapter 2');
+  assert.equal(p.video.currentTime, 108);
+  assert.equal(p.press(13), true);
+  assert.equal(p.video.currentTime, 120);
+  assert.equal(p.video.paused, true);
+  assert.equal(p.press(13), false);
+});
+
+test('Down and Back return to the bar, further Up and horizontal seeking stay native', () => {
+  const p = setup();
+  for (const key of [40, 461, 38, 37, 39]) {
+    assert.equal(p.press(38), true);
+    assert.equal(p.press(key), key === 40 || key === 461);
+    assert.equal(p.focused(), false);
+    assert.equal(p.press(13), false);
+  }
+  assert.equal(p.video.currentTime, 108);
+});
+
+test('only a visible chapter title on the focused bar can take Up or OK', () => {
+  for (const leave of [
+    p => { p.bar.__instance.props.focused = false; },
+    p => { p.bar.__instance.props.isHidden = true; },
+    p => { p.title.getBoundingClientRect = () => ({width: 0, height: 0}); },
+    p => { p.bar.appendChild(p.doc.createElement('ytlr-macro-markers-film-strip')); },
+    p => { p.bar.removeChild(p.title); },
+    p => { p.chapters.length = 0; },
+    p => { p.data.isLive = true; },
+    p => { p.bar.__instance.seek = {progress: {allowSeeking: false}}; },
+    p => { p.doc.events['ytaf-ui-visibility-changed']({detail: {open: true}}); },
+    p => { p.doc.body.appendChild(p.doc.createElement('ytlr-keyboard')); },
+    p => {
+      const queue = p.doc.createElement('div');
+      queue.className = 'ytaf-queue-panel';
+      p.doc.body.appendChild(queue);
+    }
+  ]) {
+    const p = setup();
+    assert.equal(p.press(38), true);
+    leave(p);
+    assert.equal(p.press(13), false);
+    assert.equal(p.focused(), false);
+    assert.equal(p.press(38), false);
+    assert.equal(p.panel.isOpen(), false);
+  }
+});
+
+test('YouTube repaint preserves title focus until the bar loses focus or the route changes', () => {
+  const p = setup();
+  delete p.bar.__instance.props.focused;
+  p.bar.classList.add('zylon-focus');
+  assert.equal(p.press(38), true);
+  p.title.classList.remove('ytaf-chapter-focused');
+  p.observers[0]();
+  assert.equal(p.focused(), true);
+  p.bar.classList.remove('zylon-focus');
+  p.observers[0]();
+  assert.equal(p.focused(), false);
+  p.bar.classList.add('zylon-focus');
+  assert.equal(p.press(13), false);
+  p.press(38);
+  p.win.events.hashchange();
+  assert.equal(p.focused(), false);
+  assert.equal(p.press(13), false);
+});
 
 test('only name hits intercept pointer/mouse down, up and click before YouTube can seek', () => {
   const p = setup();

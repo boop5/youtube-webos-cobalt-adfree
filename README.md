@@ -26,7 +26,9 @@ The app removes **Join** offers from the player, channel menu, video description
 
 ## Video chapters
 
-On videos with chapters, show the playback controls and click the **chapter name** next to the elapsed time with the Magic Remote. The list opens on the right with the current chapter marked in red and the selection in white. Use the wheel or **↑ / ↓** to browse. Click a chapter or press **OK** to jump to its start. **Back** or **✕** closes the list without seeking. A paused video stays paused.
+On videos with chapters, show the playback controls and focus the progress bar. Press **↑** to underline the **chapter name** next to the elapsed time, then **OK** to open the list. **↓** or **Back** returns from the name to the progress bar. With the Magic Remote, you can also click the name directly.
+
+The list opens on the right with the current chapter marked in red and the selection in white. Use the wheel or **↑ / ↓** to browse. Click a chapter or press **OK** to jump to its start. **Back** or **✕** closes the list without seeking. A paused video stays paused.
 
 For a shortcut, assign **Show chapters** under **GREEN → Button mapping** (**GRÜN → Tastenbelegung → Kapitel anzeigen**). The app reads the chapter titles and time ranges from YouTube’s TV player without extra requests. The list is available when the player supplies chapter data for a seekable video.
 

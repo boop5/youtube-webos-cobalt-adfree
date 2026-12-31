@@ -1,3 +1,4 @@
+import { isDigitShortcutSuppressed } from './button-mapping.mjs';
 import { panelKey } from './queue-panel.mjs';
 import { playbackVideoId } from './sponsorblock-policy.mjs';
 import { chapterIndexAt, formatChapterTime, readVideoChapters } from './video-chapters.mjs';
@@ -28,6 +29,7 @@ export function installChapterPanel({ win, t }) {
   const doc = win.document;
   let panel = null;
   let trigger = null;
+  let titleFocused = false;
   let settingsOpen = false;
   const held = {};
   let lastOK = 0;
@@ -55,6 +57,24 @@ export function installChapterPanel({ win, t }) {
     return chapters.length ? { ...current, chapters } : null;
   }
 
+  // Keep YouTube's spatial focus on the bar so seeking still works. During
+  // scrubbing the bar stays focused but the filmstrip hides its time label.
+  function focusedBar() {
+    const bar = barOf(trigger);
+    const props = bar?.__instance?.props;
+    if (!bar || props?.isHidden || !(props?.focused ?? bar.classList.contains('zylon-focus'))) return null;
+    if (!doc.body.contains(trigger) || bar.querySelector('ytlr-macro-markers-film-strip')) return null;
+    const rect = trigger.getBoundingClientRect();
+    return rect.width && rect.height ? bar : null;
+  }
+
+  function focusTitle(active) {
+    titleFocused = active;
+    if (trigger && trigger.classList.contains('ytaf-chapter-focused') !== active) {
+      trigger.classList.toggle('ytaf-chapter-focused', active);
+    }
+  }
+
   // YouTube replaces the time label when the controls reappear. Only decorate
   // the existing title, leaving both its text and the track in YouTube's care.
   function refresh() {
@@ -73,10 +93,14 @@ export function installChapterPanel({ win, t }) {
         break;
       }
     }
-    if (trigger && trigger !== next) trigger.classList.remove('ytaf-chapter-trigger');
+    if (trigger && trigger !== next) {
+      focusTitle(false);
+      trigger.classList.remove('ytaf-chapter-trigger');
+    }
     trigger = next;
     if (trigger) {
       if (!trigger.classList.contains('ytaf-chapter-trigger')) trigger.classList.add('ytaf-chapter-trigger');
+      if (titleFocused) focusTitle(Boolean(focusedBar()));
       visibility.observe(trigger, watchClass);
     }
   }
@@ -115,6 +139,7 @@ export function installChapterPanel({ win, t }) {
   }
 
   function close() {
+    focusTitle(false);
     if (!panel) return;
     panel.root.parentNode?.removeChild(panel.root);
     panel = null;
@@ -135,8 +160,13 @@ export function installChapterPanel({ win, t }) {
     if (chapters[index].start < video.duration) video.currentTime = chapters[index].start;
   }
 
+  function blocked() {
+    return settingsOpen || doc.querySelector('.ytaf-queue-panel, .ytaf-discover-page');
+  }
+
   function open(data) {
-    if (!data || settingsOpen || doc.querySelector('.ytaf-queue-panel, .ytaf-discover-page')) return false;
+    if (!data || blocked()) return false;
+    focusTitle(false);
     const current = chapterIndexAt(data.chapters, data.video.currentTime);
     const selected = Math.max(0, current);
     const first = Math.max(0, Math.min(selected - Math.floor(ROWS / 2), data.chapters.length - ROWS));
@@ -186,6 +216,7 @@ export function installChapterPanel({ win, t }) {
       return;
     }
     if (event.button > 0 || settingsOpen) return;
+    if (titleFocused) focusTitle(false);
     if (panel) {
       if (event.type !== 'click') return;
       consume(event);
@@ -222,26 +253,50 @@ export function installChapterPanel({ win, t }) {
     }
   }
 
+  function onTitleKey(key, event) {
+    if (!titleFocused && key !== 'up') return false;
+    const bar = focusedBar();
+    const data = bar && !blocked() && !isDigitShortcutSuppressed(event, doc, win)
+      ? source(bar, playback()) : null;
+    if (titleFocused) {
+      focusTitle(false);
+      if (key === 'ok') return open(data);
+      // Another Up continues through YouTube's controls. Left/Right seek.
+      return Boolean(data) && (key === 'down' || key === 'back');
+    }
+    if (!data) return false;
+    focusTitle(true);
+    return true;
+  }
+
   function onKey(event) {
     const key = panelKey(event);
     if (!key) return;
     const previous = held[key];
+    const now = Date.now();
     if (event.type === 'keyup') {
-      if (previous) { delete held[key]; consume(event); }
+      if (previous) {
+        if (key === 'ok') lastOK = now;
+        delete held[key];
+        consume(event);
+      }
       return;
     }
-    const now = Date.now();
     const repeat = previous && (event.repeat || now - previous.seen < 700);
-    if (!panel && !repeat) return;
+    // The OK that opens the list must not also activate its first selection.
+    const browsing = Boolean(panel);
+    if (!browsing && !repeat && (event.type !== 'keydown' || !onTitleKey(key, event))) return;
     consume(event);
     if (event.type !== 'keydown') return;
+    if (key === 'ok') lastOK = now;
     if (repeat) {
       previous.seen = now;
-      if (!panel || (key !== 'up' && key !== 'down') || now - previous.acted < 110) return;
+      if (!browsing || (key !== 'up' && key !== 'down') || now - previous.acted < 110) return;
     }
     held[key] = { seen: now, acted: now };
+    if (!browsing) return;
     if (key === 'up' || key === 'down') select(panel.selected + (key === 'up' ? -1 : 1));
-    else if (key === 'ok') { lastOK = now; jump(panel.selected); }
+    else if (key === 'ok') jump(panel.selected);
     else if (key === 'back' || key === 'left') close();
   }
 
@@ -264,7 +319,9 @@ export function installChapterPanel({ win, t }) {
     if (settingsOpen) close();
   });
   for (const type of ['ended', 'emptied', 'loadstart']) {
-    doc.addEventListener(type, event => { if (panel?.video === event.target) close(); }, true);
+    doc.addEventListener(type, event => {
+      if (panel?.video === event.target || (titleFocused && event.target.localName === 'video')) close();
+    }, true);
   }
   doc.addEventListener('timeupdate', event => {
     if (!panel || panel.video !== event.target || !stillPlaying()) return;
@@ -276,7 +333,8 @@ export function installChapterPanel({ win, t }) {
   doc.addEventListener('durationchange', refresh, true);
   doc.addEventListener('playing', refresh, true);
   const observer = new win.MutationObserver(records => {
-    if (trigger && doc.body.contains(trigger) && trigger.classList.contains('ytaf-chapter-trigger')) return;
+    if (trigger && !doc.body.contains(trigger)) { refresh(); return; }
+    if (trigger?.classList.contains('ytaf-chapter-trigger')) return;
     if (!doc.body.classList.contains('WEB_PAGE_TYPE_WATCH')) return;
     for (const record of records) {
       for (const node of record.addedNodes) {
