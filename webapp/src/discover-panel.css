@@ -1,0 +1,157 @@
+/* Keep the guide visible. Shelf geometry is sized for a 16:9 Cobalt viewport. */
+.ytaf-discover-page {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  z-index: 10500;
+  padding: 3vh 3vw 0;
+  overflow: hidden;
+  background: #0f0f0f;
+  color: #f1f1f1;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 2.5vh;
+  line-height: 1.2;
+}
+html.ytaf-oled-black .ytaf-discover-page { background: #000; }
+.ytaf-discover-center {
+  margin-top: 25vh;
+  text-align: center;
+}
+.ytaf-discover-compass {
+  position: relative;
+  width: 10vh;
+  height: 10vh;
+  margin: 0 auto 2.6vh;
+  border: 0.8vh solid #f1f1f1;
+  border-radius: 6vh;
+  transform: rotate(42deg);
+}
+.ytaf-discover-north,
+.ytaf-discover-south {
+  position: absolute;
+  left: 3.6vh;
+  width: 0;
+  height: 0;
+  border-left: 1.4vh solid transparent;
+  border-right: 1.4vh solid transparent;
+}
+.ytaf-discover-north { top: 1vh; border-bottom: 4vh solid #ff0033; }
+.ytaf-discover-south { top: 5vh; border-top: 4vh solid #f1f1f1; }
+.ytaf-discover-title {
+  font-size: 4.4vh;
+  font-weight: 700;
+  line-height: 6.4vh;
+}
+.ytaf-discover-center .ytaf-discover-title { font-size: 5vh; }
+.ytaf-discover-enter,
+.ytaf-discover-message {
+  margin: 1.7vh auto 3vh;
+  max-width: 48vw;
+  font-size: 2.9vh;
+  line-height: 3.9vh;
+  color: #ccc;
+}
+.ytaf-discover-header {
+  height: 9vh;
+  display: flex;
+}
+.ytaf-discover-header .ytaf-discover-title { flex: 1; }
+.ytaf-discover-status {
+  margin-right: 1.5vw;
+  line-height: 6.4vh;
+  color: #aaa;
+}
+.ytaf-discover-action {
+  display: inline-block;
+  height: 6.4vh;
+  line-height: 6.4vh;
+  border-radius: 3.2vh;
+  padding: 0 1.65vw;
+  font-weight: 700;
+  background: #313131;
+}
+.ytaf-discover-action.ytaf-discover-selected {
+  background: #f1f1f1;
+  color: #0f0f0f;
+}
+.ytaf-discover-shelf {
+  position: relative;
+  height: 41.5vh;
+}
+.ytaf-discover-heading,
+.ytaf-discover-channel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ytaf-discover-heading {
+  font-weight: 700;
+  font-size: 3.1vh;
+  line-height: 4vh;
+}
+.ytaf-discover-card {
+  position: absolute;
+  top: 5.4vh;
+}
+.ytaf-discover-thumb {
+  position: relative;
+  box-sizing: border-box;
+  border: 0.48vh solid transparent;
+  border-radius: 1.6vh;
+  background-color: #272727;
+  background-position: center;
+  background-size: cover;
+}
+.ytaf-discover-selected .ytaf-discover-thumb {
+  border-color: #fff;
+  transform: scale(1.035);
+}
+.ytaf-discover-duration {
+  position: absolute;
+  right: 0.55vh;
+  bottom: 0.55vh;
+  padding: 0.2vh 0.5vh;
+  border-radius: 0.5vh;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.82);
+  font-weight: 500;
+  font-size: 1.95vh;
+}
+.ytaf-discover-name {
+  max-height: 5.8vh;
+  margin-top: 1.1vh;
+  overflow: hidden;
+  font-size: 2.45vh;
+  font-weight: 500;
+  line-height: 2.9vh;
+}
+.ytaf-discover-selected .ytaf-discover-name { color: #fff; font-weight: 700; }
+.ytaf-discover-channel {
+  margin-top: 0.4vh;
+  font-size: 2.1vh;
+  line-height: 2.5vh;
+  color: #aaa;
+}
+.ytaf-discover-prev,
+.ytaf-discover-next {
+  position: absolute;
+  top: 14vh;
+  width: 5.4vh;
+  height: 5.4vh;
+  border-radius: 2.7vh;
+  line-height: 4.8vh;
+  font-size: 4.6vh;
+  background: #303030;
+  color: #fff;
+  text-align: center;
+}
+.ytaf-discover-prev { left: -1.6vw; }
+.ytaf-discover-next { right: -1.6vw; }
+.ytaf-discover-more {
+  text-align: center;
+  line-height: 4vh;
+  color: #ccc;
+  font-size: 2.25vh;
+}

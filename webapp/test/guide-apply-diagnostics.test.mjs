@@ -16,6 +16,29 @@ import {
 
 const source = readFileSync(new URL('../src/adblock-preload.js', import.meta.url), 'utf8');
 
+test('Discover preloads do not enter the queue, SponsorBlock or external title and thumbnail lookups', () => {
+  const calls = [];
+  const window = {
+    __ytafVideoQueue: {
+      isDiscoveryResponse: data => data.pending === true,
+      filterResponse() { calls.push('queue'); }
+    },
+    __ytafDeArrowResponse() { calls.push('dearrow'); },
+    __ytafOriginalTitlesResponse() { calls.push('titles'); }
+  };
+  const context = vm.createContext({
+    ...filters, ...adFilters, filterSidebar, installMediaDiagnostics, HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
+    rememberChannel() { calls.push('channel'); },
+    configRead: key => ['enableShorts', 'enableDeArrow', 'enableOriginalVideoTitles'].includes(key),
+    window, console: { info() {}, log() {}, warn: assert.fail }
+  });
+  vm.runInContext(source.slice(source.indexOf('if (!window.__ytafPreloadExecuted)')), context);
+  vm.runInContext('JSON.parse(\'{"pending":true,"contents":{"tvBrowseRenderer":{}}}\')', context);
+  assert.deepEqual(calls, []);
+  vm.runInContext('JSON.parse(\'{"contents":{"tvBrowseRenderer":{}}}\')', context);
+  assert.deepEqual(calls, ['channel', 'queue', 'dearrow', 'titles']);
+});
+
 test('guide changes rebuild the original, keeping Queue, startup endpoints and Shorts independent', () => {
   const config = { hiddenSidebarItems: ['subscriptions', 'account', 'settings'], enableShorts: false };
   const commands = [];

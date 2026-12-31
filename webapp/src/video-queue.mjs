@@ -6,6 +6,7 @@
 
 import { CLEAR_TILE_IMAGE, SHOW_TILE_IMAGE } from './queue-tile-images.mjs';
 import { createVideoMenu, findMenuCommand, menuCommandOf } from './video-menu.mjs';
+import { sidebarKey } from './sidebar.mjs';
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const ACTION = 'ytafQueueAction';
@@ -78,7 +79,7 @@ function lockupDetails(lockup) {
   return cardDetails(row?.metadataParts?.[0]?.text, duration);
 }
 
-function cardInfo(item) {
+export function cardInfo(item) {
   const tile = item.tileRenderer;
   if (tile && (!tile.contentType || tile.contentType === 'TILE_CONTENT_TYPE_VIDEO')) {
     const endpoint = tile.onSelectCommand;
@@ -293,16 +294,15 @@ export function redrawQueueRows(doc, rows, inserted) {
   return false;
 }
 
-// "Queue" entry in YouTube's left navigation, directly below Subscriptions.
-export function extendGuide(response, t) {
+// Both local pages use the same command interceptor, never a service call.
+function insertGuideEntry(response, anchor, action, title, iconType) {
   const sections = Array.isArray(response?.items) ? response.items : [];
   let offset = 0;
   for (const section of sections) {
     const items = section?.guideSectionRenderer?.items;
     if (!Array.isArray(items)) continue;
-    if (items.some(item => isLocalCommand(item?.guideEntryRenderer?.navigationEndpoint))) return false;
-    const index = items.findIndex(item =>
-      item?.guideEntryRenderer?.navigationEndpoint?.browseEndpoint?.browseId === 'FEsubscriptions');
+    if (items.some(item => localAction(item?.guideEntryRenderer?.navigationEndpoint)?.action === action)) return false;
+    const index = items.findIndex(item => sidebarKey(item) === anchor);
     if (index < 0) {
       offset += items.length;
       continue;
@@ -312,12 +312,18 @@ export function extendGuide(response, t) {
       response.selectedIndex++;
     }
     items.splice(index + 1, 0, { guideEntryRenderer: {
-      formattedTitle: { simpleText: t('queue') }, icon: { iconType: 'PLAYLISTS' },
-      navigationEndpoint: queueCommand('page'), trackingParams: null
+      formattedTitle: { simpleText: title }, icon: { iconType },
+      navigationEndpoint: queueCommand(action), trackingParams: null
     } });
     return true;
   }
   return false;
+}
+
+export function extendGuide(response, t, discoverTitle) {
+  const queue = insertGuideEntry(response, 'subscriptions', 'page', t('queue'), 'PLAYLISTS');
+  const discover = discoverTitle && insertGuideEntry(response, 'home', 'discover', discoverTitle, 'EXPLORE');
+  return Boolean(queue || discover);
 }
 
 // Native TV renderer commands are resolved in a singleton whose minified name
@@ -455,7 +461,7 @@ export function createVideoQueue({ t, notify, watchId, dispatch, changed, now = 
 
 // Capture native state changes independently of quality/SponsorBlock options.
 // HTML ended is a fallback for Cobalt clients that do not emit onStateChange.
-export function installVideoQueue(win, t, readMenu) {
+export function installVideoQueue(win, t, readMenu, discoverTitle) {
   if (win.__ytafVideoQueue) return win.__ytafVideoQueue;
   const doc = win.document;
   const menu = createVideoMenu(t, readMenu);
@@ -471,6 +477,7 @@ export function installVideoQueue(win, t, readMenu) {
   let refusalTimer = null;
   let lastOpened = null;
   let panel = null;
+  let discover = null;
   let searchLabel = '';
   const upNext = [];
   // Titles from player responses: the TV player's getVideoData() has none.
@@ -640,9 +647,15 @@ export function installVideoQueue(win, t, readMenu) {
     remove: videoId => queue.action({ action: 'remove', videoId }),
     clear: () => queue.action({ action: 'clear' }),
     // YouTube runs a navigation entry's command as soon as it has the focus.
-    entryFocused() {
+    entryFocused(action = 'page') {
       const entry = doc.querySelector('ytlr-guide-entry-renderer.zylon-focus');
-      return Boolean(isLocalCommand(entry?.__instance?.props?.data?.navigationEndpoint));
+      return localAction(entry?.__instance?.props?.data?.navigationEndpoint)?.action === action;
+    },
+    bindDiscover(value) { discover = value; },
+    isDiscoveryResponse: response => discover?.isPrefetch(response) || false,
+    playDiscovered(id) {
+      if (validId(id) && ensureResolver()) send({ watchEndpoint: { videoId: id } });
+      else api.notify?.(t('failed'));
     },
     // YouTube's own, already translated name of its search.
     searchLabel: () => searchLabel,
@@ -654,7 +667,7 @@ export function installVideoQueue(win, t, readMenu) {
       return true;
     }, filterResponse(response) {
     if (!response || typeof response !== 'object') return;
-    extendGuide(response, t);
+    if (extendGuide(response, t, discoverTitle)) discover?.close();
     for (const section of Array.isArray(response.items) ? response.items : []) {
       const items = section?.guideSectionRenderer?.items;
       const search = Array.isArray(items) && items.find(item => item?.guideEntryRenderer?.icon?.iconType === 'SEARCH');
@@ -715,7 +728,11 @@ export function installVideoQueue(win, t, readMenu) {
   queue.action = action => {
     if (action?.action === 'editMenu') { api.editMenu?.(); return; }
     if (action?.action === 'show') { panel?.open(false); return; }
-    if (action?.action === 'page') { if (api.entryFocused()) panel?.preview(); return; }
+    if (action?.action === 'page') { if (api.entryFocused()) { discover?.close(); panel?.preview(); } return; }
+    if (action?.action === 'discover') {
+      if (api.entryFocused('discover')) discover?.preview();
+      return;
+    }
     originalAction(action);
     if (watchRouteId(win) && queue.hasEntries()) {
       if (timer !== null) win.clearTimeout(timer);

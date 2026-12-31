@@ -42,7 +42,7 @@ function ownerLink(node, depth = 0) {
   return null;
 }
 
-function cardOwner(card) {
+export function cardOwner(card) {
   if (validChannel(card.channelId)) return card.channelId;
   if (validChannel(card.contentId)) return card.contentId;
   const metadata = card.metadata;

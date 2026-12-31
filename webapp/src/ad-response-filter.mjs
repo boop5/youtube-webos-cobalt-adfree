@@ -144,7 +144,7 @@ function isReelAdEndpoint(endpoint) {
   );
 }
 
-function hasExplicitAdMetadata(value, depth) {
+export function hasExplicitAdMetadata(value, depth = 0) {
   if (!value || typeof value !== 'object' || depth > 14) return false;
 
   if (Array.isArray(value)) {

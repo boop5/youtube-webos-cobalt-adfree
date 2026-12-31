@@ -25,6 +25,7 @@ export function sidebarKey(item) {
   if (endpoint?.searchEndpoint) return 'search';
   if (endpoint?.reelWatchEndpoint) return 'shorts';
   if (endpoint?.playlistEditEndpoint?.ytafQueueAction?.action === 'page') return 'queue';
+  if (endpoint?.playlistEditEndpoint?.ytafQueueAction?.action === 'discover') return 'discover';
   const id = endpoint?.browseEndpoint?.browseId;
   if (browseKeys.has(id)) return browseKeys.get(id);
   // Additional regional topics (e.g. News and Sports) have their own IDs.
@@ -58,7 +59,7 @@ export function filterSidebar(guide, hidden, previous) {
     const key = sidebarKey(item);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    const label = key.startsWith('FEtopics_') && item.guideEntryRenderer.formattedTitle?.simpleText;
+    const label = (key.startsWith('FEtopics_') || key === 'discover') && item.guideEntryRenderer.formattedTitle?.simpleText;
     entries.push({ key, label: typeof label === 'string' ? label : '' });
   }
   const removed = new Set(Array.isArray(hidden) ? hidden : []);

@@ -27,6 +27,10 @@ import { userScriptStartEndscreenCards } from './endscreen-cards.js';
 import { userScriptStartOnScreenClock } from './on-screen-clock.js';
 import { installQueuePanel } from './queue-panel.mjs';
 import './queue-panel.css';
+import { createDiscoverSource } from './discover.mjs';
+import { createDiscoverPanel } from './discover-panel.mjs';
+import { discoverText } from './languages/discover.mjs';
+import './discover-panel.css';
 import { queueText } from './languages/queue.mjs';
 import { userScriptStartVisualizerAutoStart } from './visualizer-auto-start.js';
 import { installVoiceImeHint } from './voice-ime-hint.mjs';
@@ -124,7 +128,20 @@ export async function startUserScript() {
     userScriptStartUI();
     if (window.__ytafVideoQueue) {
       window.__ytafVideoQueue.start(showNotification);
-      installQueuePanel({ win: window, queue: window.__ytafVideoQueue, t: queueText });
+      const queue = window.__ytafVideoQueue;
+      const queuePanel = installQueuePanel({ win: window, queue, t: queueText });
+      const source = createDiscoverSource({
+        win: window, t: discoverText, readConfig: configRead, onProfileChange: () => discover.close()
+      });
+      const discover = createDiscoverPanel({
+        win: window, doc: document, t: discoverText, focused: () => queue.entryFocused('discover'),
+        play: queue.playDiscovered, load: source.load
+      });
+      queue.bindDiscover({
+        preview() { queuePanel.close(); discover.preview(); },
+        close: discover.close,
+        isPrefetch: source.isPrefetch
+      });
     }
     installDeArrow();
     const client = createOembedClient({

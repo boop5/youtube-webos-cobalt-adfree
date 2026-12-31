@@ -1,6 +1,7 @@
 import { findCommandResolver, installVideoQueue } from './video-queue.mjs';
 import { filterSidebar, sidebarKey } from './sidebar.mjs';
 import { queueText } from './languages/queue.mjs';
+import { discoverText } from './languages/discover.mjs';
 import { rememberChannel } from './sponsorblock-policy.mjs';
 import { installMediaDiagnostics } from './media-diagnostics.mjs';
 import { installDeArrowPreload } from './dearrow-preload.js';
@@ -49,7 +50,7 @@ installDeepLinkHook(window);
 installDeArrowPreload();
 installOriginalTitlesPreload(window, configRead);
 try {
-  installVideoQueue(window, queueText, () => configRead('videoMenu'));
+  installVideoQueue(window, queueText, () => configRead('videoMenu'), discoverText('title'));
 } catch (error) {
   console.warn('[ytaf queue] Could not initialize', error);
 }
@@ -314,9 +315,9 @@ if (!window.__ytafPreloadExecuted) {
       try {
         const guideResponse = isGuideResponse(value);
 
-        rememberChannel(window, value);
-
         const sidebar = guideResponse && isSidebar(value);
+        const discovering = !sidebar && window.__ytafVideoQueue?.isDiscoveryResponse?.(value);
+        if (!discovering) rememberChannel(window, value);
         if (sidebar) {
           captureGuideResponse(value);
         }
@@ -357,6 +358,10 @@ if (!window.__ytafPreloadExecuted) {
           console.log('[ytaf preload] Removed endscreen cards');
         }
 
+        if (discovering) {
+          filteredResponses?.add(value);
+          return value;
+        }
         processQueueAndSidebar(value, sidebar);
 
         if (
