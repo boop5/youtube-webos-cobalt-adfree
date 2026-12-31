@@ -1,22 +1,16 @@
-/* The TV time label ignores pointer events. Only its chapter title is a
-   target. Extend the hit area away from the track without moving the time. */
+/* Keep the time label's typography and expand only the title's hit area. */
 ytlr-progress-bar .ytaf-chapter-trigger {
   pointer-events: auto !important;
   display: inline-block;
-  position: relative;
-  padding: 0.26rem 1.65rem 0.26rem 0.6rem;
-  margin-top: -0.26rem;
-  border-radius: 1.25rem;
-  color: #fff;
-  background-color: rgba(255, 255, 255, 0.17);
-}
-ytlr-progress-bar .ytaf-chapter-trigger::after {
-  position: absolute;
-  top: 0.26rem;
-  right: 0.6rem;
-  content: '▾';
+  padding: 0.25rem 0.2rem 0.125rem;
+  border-bottom: 0.125rem solid transparent;
+  margin: -0.25rem -0.2rem;
 }
 ytlr-progress-bar .ytaf-chapter-trigger:hover,
+ytlr-progress-bar .ytaf-chapter-trigger.ytaf-chapter-focused {
+  color: #fff;
+  border-bottom-color: #fff;
+}
 .ytaf-chapter-close:hover,
 .ytaf-chapter-selected {
   color: #101010;
