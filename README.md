@@ -18,6 +18,12 @@ This fork adds [AiSList](https://github.com/Override92/AiSList) channel filterin
 
 For a one-time installation you can also use the TV IPK from the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest) in **Install app from a URL or file**.
 
+## Open a channel from the player
+
+Select the channel icon with **OK** or click it with the Magic Remote to open the channel directly. **Description** and **Subscribe** remain separate controls. If YouTube does not provide a channel destination, the original menu stays available.
+
+The app removes **Join** offers from the player, channel menu, video description and channel header. The [members-only video filter](#members-only-videos) is a separate setting.
+
 ## Video chapters
 
 On videos with chapters, show the playback controls and click the **chapter name** next to the elapsed time with the Magic Remote. The list opens on the right with the current chapter marked in red and the selection in white. Use the wheel or **↑ / ↓** to browse. Click a chapter or press **OK** to jump to its start. **Back** or **✕** closes the list without seeking. A paused video stays paused.

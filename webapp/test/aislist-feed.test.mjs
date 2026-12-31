@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import * as adFilters from '../src/ad-response-filter.mjs';
+import { filterChannelActions } from '../src/channel-actions.mjs';
 import { createAiSList } from '../src/aislist.mjs';
 import { isMembersOnlyVideo, isRecommendationFeed, isWatchedVideo } from '../src/feed-card.mjs';
 import * as shortsFilters from '../src/shorts-response-filter.mjs';
@@ -47,6 +48,7 @@ function preload(window = {}) {
   };
   const context = vm.createContext({
     ...adFilters,
+    filterChannelActions,
     ...shortsFilters,
     createAiSList,
     isMembersOnlyVideo,

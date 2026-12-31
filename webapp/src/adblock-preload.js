@@ -20,6 +20,7 @@ import {
 } from './startup-sound-blocker.mjs';
 import { installDeepLinkHook } from './deep-link-hook.mjs';
 import { stripYouTubeAds, stripAdditionalYouTubeAds, stripFeedCards } from './ad-response-filter.mjs';
+import { filterChannelActions } from './channel-actions.mjs';
 import { isMembersOnlyVideo, isRecommendationFeed, isWatchedVideo } from './feed-card.mjs';
 import { createAiSList } from './aislist.mjs';
 import { isListedId } from './aislist-ids.mjs';
@@ -369,6 +370,7 @@ if (!window.__ytafPreloadExecuted) {
           filteredResponses?.add(value);
           return value;
         }
+        filterChannelActions(value);
         processQueueAndSidebar(value, sidebar);
 
         if (

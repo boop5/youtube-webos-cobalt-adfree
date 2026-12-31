@@ -7,6 +7,7 @@ import * as filters from '../src/shorts-response-filter.mjs';
 import { filterSidebar, sidebarKey } from '../src/sidebar.mjs';
 import { extendGuide, findCommandResolver } from '../src/video-queue.mjs';
 import * as adFilters from '../src/ad-response-filter.mjs';
+import { filterChannelActions } from '../src/channel-actions.mjs';
 import { installMediaDiagnostics } from '../src/media-diagnostics.mjs';
 import { stripSponsoredQrCodePopups } from '../src/sponsored-qr-code-block.mjs';
 import {
@@ -27,7 +28,7 @@ test('Discover preloads do not enter the queue, SponsorBlock or external title a
     __ytafOriginalTitlesResponse() { calls.push('titles'); }
   };
   const context = vm.createContext({
-    ...filters, ...adFilters, filterSidebar, installMediaDiagnostics, HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
+    ...filters, ...adFilters, filterChannelActions, filterSidebar, installMediaDiagnostics, HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
     rememberChannel() { calls.push('channel'); },
     configRead: key => ['enableShorts', 'enableDeArrow', 'enableOriginalVideoTitles'].includes(key),
     window, console: { info() {}, log() {}, warn: assert.fail }
@@ -45,7 +46,7 @@ test('guide changes rebuild the original, keeping Queue, startup endpoints and S
   const registry = Object.assign(function () {}, { instance: { resolveCommand(cmd) { commands.push(cmd); } } });
   const window = { _yttv: { registry }, __ytafVideoQueue: { filterResponse: data => extendGuide(data, key => key) } };
   const context = vm.createContext({
-    ...filters, ...adFilters, filterSidebar, sidebarKey, findCommandResolver, rememberChannel,
+    ...filters, ...adFilters, filterChannelActions, filterSidebar, sidebarKey, findCommandResolver, rememberChannel,
     installMediaDiagnostics, HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
     configRead: key => config[key], window, console: { info() {}, log() {}, warn: assert.fail }
   });
@@ -91,6 +92,7 @@ test('class constructor call site discovers J without invoking the constructor',
     ...filters,
     filterSidebar,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,
@@ -134,6 +136,7 @@ for (const failInCaller of [true, false]) {
       ...filters,
       filterSidebar,
       ...adFilters,
+      filterChannelActions,
       rememberChannel,
       installMediaDiagnostics,
       stripSponsoredQrCodePopups,

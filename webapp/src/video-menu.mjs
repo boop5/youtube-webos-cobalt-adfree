@@ -45,6 +45,21 @@ export function findMenuCommand(command, match, depth = 0) {
   return null;
 }
 
+// Signed-out TV clients wrap the membership purchase in an account prompt.
+// The generic payment trigger also appears on unrelated store actions.
+export function isMembershipCommand(command) {
+  return Boolean(findMenuCommand(command, step => {
+    const auth = step.authDeterminedCommand;
+    const signIn = auth?.unauthenticatedCommand || step;
+    const identity = signIn.authRequiredCommand?.identityActionContext;
+    const handoff = auth?.authenticatedCommand?.handoffEndpoint || step.handoffEndpoint ||
+      identity?.nextEndpoint?.handoffEndpoint;
+    const purchase = handoff?.handoffParams?.featureData?.ytcPurchaseData;
+    return /\/(?:membership|join)\/?(?:[?#]|$)/.test(purchase?.urlPath) ||
+      identity?.eventTrigger === 'ACCOUNT_EVENT_TRIGGER_SPONSORSHIPS';
+  }));
+}
+
 function commandKey(command) {
   const edit = command.playlistEditEndpoint;
   if (edit?.ytafQueueAction) return edit.ytafQueueAction.action;
@@ -117,7 +132,8 @@ export function createVideoMenu(t, read = () => null) {
     // YouTube reuses the same tile on later presses. Restore hidden entries
     // from the unfiltered list without holding on to discarded feed pages.
     if (!originals.has(items)) {
-      const all = items.map(item => ({ item, key: identify(item) }));
+      const all = items.filter(item => !isMembershipCommand(menuCommandOf(item)))
+        .map(item => ({ item, key: identify(item) }));
       if (!all.some(({ key }) => key === 'add' || key === 'remove')) {
         all.push({ item: add(), key: 'add' });
       }

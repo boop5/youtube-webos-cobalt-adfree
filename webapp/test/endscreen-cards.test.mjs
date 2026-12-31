@@ -7,6 +7,7 @@ import vm from 'node:vm';
 
 import * as filters from '../src/shorts-response-filter.mjs';
 import * as adFilters from '../src/ad-response-filter.mjs';
+import { filterChannelActions } from '../src/channel-actions.mjs';
 import { stripSponsoredQrCodePopups } from '../src/sponsored-qr-code-block.mjs';
 import {
   HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
@@ -129,6 +130,7 @@ function createPreloadParser(configOverrides = {}) {
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,

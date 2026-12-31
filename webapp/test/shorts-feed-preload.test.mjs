@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import * as filters from '../src/shorts-response-filter.mjs';
 import * as adFilters from '../src/ad-response-filter.mjs';
+import { filterChannelActions } from '../src/channel-actions.mjs';
 import { installMediaDiagnostics } from '../src/media-diagnostics.mjs';
 import { stripSponsoredQrCodePopups } from '../src/sponsored-qr-code-block.mjs';
 import {
@@ -22,6 +23,7 @@ function parser(enabled = false, downstream = false) {
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,
@@ -116,6 +118,7 @@ function createPreloadContext({
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,
@@ -273,6 +276,7 @@ test('preload handles non-configurable window.ytInitialData safely and avoids do
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,
@@ -342,6 +346,7 @@ test('preload preserves existing accessor descriptors on window.ytInitialData an
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     rememberChannel,
     installMediaDiagnostics,
     stripSponsoredQrCodePopups,
@@ -428,6 +433,7 @@ test('preload catches filter exceptions without breaking JSON.parse and retries 
   const context = vm.createContext({
     ...filters,
     ...adFilters,
+    filterChannelActions,
     stripAdditionalYouTubeAds(value) {
       if (failOnce) {
         failOnce = false;
