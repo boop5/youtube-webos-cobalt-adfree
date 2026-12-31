@@ -68,7 +68,7 @@ Thanks to [@Dani-VP](https://github.com/Dani-VP) for both changes.
 - [Hide members-only videos](#members-only-videos)
 - [Hide watched videos](#watched-videos)
 - Advertisement blocking
-- SponsorBlock with per-channel exceptions
+- [SponsorBlock](#sponsorblock-settings) with skip undo and per-channel exceptions
 - Experimental [Widevine DRM playback](#widevine-drm) on supported devices
 - Return YouTube Dislike support
 - Automatic account selection on startup, app return and cast/shared links
@@ -176,6 +176,8 @@ The **Queue** row under the player lists the remaining videos. Select a video to
 ### SponsorBlock settings
 
 Under **GREEN → SponsorBlock**, choose a mode for each segment category: **Auto skip**, **Ask first**, **Markers only**, or **Off**. Existing enabled categories keep auto-skipping; disabled categories stay off. With Ask first, press **OK** (or click the hint with the Magic Remote) while the unobtrusive skip hint is visible. Doing nothing keeps the video playing.
+
+After a skip, a small hint appears in the upper right for up to five seconds. Press **OK** or click the hint to return to the point just before the jump. SponsorBlock lets that section play through. The hint applies to the most recent skip and disappears when the video ends, you seek away or a menu takes over the controls.
 
 While watching a video, select **Add current channel** at the top of SponsorBlock settings to disable skipping for that channel. Open **Channel exceptions** to see all saved channels and select **Remove** next to any entry. The app displays channel names whenever available and can look up missing names from YouTube when the settings are open. Timeline markers remain visible for enabled categories. Exceptions are identified by channel ID and stored locally; skipping waits for matching channel metadata whenever exceptions exist.
 

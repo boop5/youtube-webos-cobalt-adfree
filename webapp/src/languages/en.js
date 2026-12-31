@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Skip {category}",
+    undoSkip: "Skipped {category} · OK to undo",
     highlightJump: 'Jumped to highlight',
     noSegmentToSkip: 'Nothing to skip',
     sponsor: 'sponsor',

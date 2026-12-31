@@ -146,6 +146,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Saltar {category}",
+    undoSkip: "Segmento ignorado ({category}) · OK para voltar",
     highlightJump: 'Saltou para o destaque',
     noSegmentToSkip: 'Nada para saltar',
     sponsor: 'patrocinador', intro: 'introdução', outro: 'encerramento', interaction: 'interação',

@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Omite: {category}",
+    undoSkip: "Segment omis ({category}) · OK pentru a reveni",
     highlightJump: "Salt la momentul cheie",
     noSegmentToSkip: "Nimic de omis",
     sponsor: "Sponsor",

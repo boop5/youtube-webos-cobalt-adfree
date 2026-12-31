@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Пропусни: {category}",
+    undoSkip: "Пропуснато ({category}) · OK за връщане",
     highlightJump: "Преход към акцента",
     noSegmentToSkip: "Няма какво да се пропусне",
     sponsor: "Спонсор",

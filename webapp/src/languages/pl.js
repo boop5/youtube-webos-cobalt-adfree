@@ -146,6 +146,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Pomiń {category}",
+    undoSkip: "Pominięto ({category}) · OK, aby cofnąć",
     highlightJump: 'Przeskoczono do najważniejszego momentu',
     noSegmentToSkip: 'Brak segmentu do pominięcia',
     sponsor: 'sponsor', intro: 'intro', outro: 'zakończenie', interaction: 'interakcja',

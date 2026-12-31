@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Ohita: {category}",
+    undoSkip: "{category} ohitettu · Palaa painamalla OK",
     highlightJump: "Siirryttiin kohokohtaan",
     noSegmentToSkip: "Ei ohitettavaa",
     sponsor: "Sponsori",

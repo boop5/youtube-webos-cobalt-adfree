@@ -146,6 +146,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · {category} overslaan",
+    undoSkip: "{category} overgeslagen · OK om terug te gaan",
     highlightJump: 'Naar hoogtepunt gesprongen',
     noSegmentToSkip: 'Niets om over te slaan',
     sponsor: 'sponsor', intro: 'intro', outro: 'outro', interaction: 'interactie', selfpromo: 'zelfpromotie',

@@ -826,6 +826,7 @@ class SponsorBlockController {
   }
 
   clearPrompt() {
+    if (this.pendingPrompt?.undo) window.clearTimeout(this.pendingPrompt.undo.timer);
     this.promptNode?.parentNode?.removeChild(this.promptNode);
     this.promptNode = null;
     this.pendingPrompt = null;
@@ -840,41 +841,77 @@ class SponsorBlockController {
   }
 
   canPrompt() {
-    if (this.promptUiBlocked || isNativeBackgroundOverlayActive(window)) return false;
+    if (this.promptUiBlocked || document.hidden || isNativeBackgroundOverlayActive(window) ||
+        document.querySelector('.ytaf-queue-panel, .ytaf-discover-page')) return false;
     const focus = document.activeElement;
     if (focus?.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]')) return false;
-    return !Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some(node => {
+    const overlays = '[role="dialog"], [aria-modal="true"], [role="menu"], ytlr-keyboard, ' +
+      'ytlr-pivot .zylon-focus, ytlr-menu-item.zylon-focus, ytlr-player-controls .zylon-focus, ' +
+      'ytlr-engagement-panel-section-list-renderer .zylon-focus';
+    return !Array.from(document.querySelectorAll(overlays)).some(node => {
       const style = window.getComputedStyle(node);
-      return style.display !== 'none' && style.visibility !== 'hidden' &&
+      return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' &&
         node.getClientRects().length && node.getAttribute('aria-hidden') !== 'true';
     });
   }
 
-  showPrompt(segment) {
+  canUndo(undo) {
+    const video = this.video;
+    if (!video || video.ended || video.isConnected === false || !this.active || !configRead('enableSponsorBlock') ||
+        this.videoID !== getCurrentVideoId() || Date.now() >= undo.expiresAt || !this.canPrompt()) return false;
+    // The automatic seek can still be in progress. Dismiss undo if the viewer
+    // has since sought somewhere outside the short post-skip playback window.
+    if (video.seeking && Math.abs(video.currentTime - undo.from) < 1) return true;
+    const elapsed = (Date.now() - undo.at) / 1000;
+    const progress = video.currentTime - undo.target;
+    return progress >= -1 && progress <= 1 + elapsed * Math.max(1, video.playbackRate || 1);
+  }
+
+  showPrompt(segment, undo = null) {
+    this.clearPrompt();
     const button = document.createElement('button');
-    button.className = 'ytaf-sponsorblock-prompt';
+    button.className = undo ? 'ytaf-sponsorblock-prompt ytaf-sponsorblock-undo' : 'ytaf-sponsorblock-prompt';
     button.tabIndex = -1;
-    button.textContent = text('sponsorBlock', 'askSkip').replace('{category}', categoryLabel(segment.category));
+    button.textContent = text('sponsorBlock', undo ? 'undoSkip' : 'askSkip').replace('{category}', categoryLabel(segment.category));
     button.style.borderLeftColor = categoryColors[segment.category] || '#00d400';
     button.addEventListener('mousedown', event => event.preventDefault());
     button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      this.confirmPrompt();
+      if (button === this.promptNode) this.confirmPrompt();
     });
-    this.pendingPrompt = {segment, token: this.requestToken, video: this.video};
+    this.pendingPrompt = {segment, token: this.requestToken, video: this.video, undo};
     this.promptNode = button;
-    this.prompted[segmentKey(segment)] = true;
+    if (undo) {
+      const duration = 5000;
+      undo.at = Date.now();
+      undo.expiresAt = undo.at + duration;
+      undo.timer = window.setTimeout(() => {
+        if (button === this.promptNode) this.clearPrompt();
+      }, duration);
+    } else this.prompted[segmentKey(segment)] = true;
     document.body.appendChild(button);
   }
 
   confirmPrompt() {
     const pending = this.pendingPrompt;
     if (!pending) return false;
-    const {segment, token, video} = pending;
+    const {segment, token, video, undo} = pending;
     const time = this.video?.currentTime;
     this.clearPrompt();
-    if (token !== this.requestToken || video !== this.video || !this.canSkip() ||
+    if (token !== this.requestToken || video !== this.video) return false;
+    if (undo) {
+      if (!this.canUndo(undo)) return false;
+      // Another category can be nested in the skipped interval. Replaying
+      // should not trigger another jump through the same footage.
+      for (const item of this.segments) {
+        const [start, end] = item.segment;
+        if (start < undo.target && end > undo.from) this.skipped[segmentKey(item)] = true;
+      }
+      video.currentTime = undo.from;
+      return true;
+    }
+    if (!this.canSkip() ||
         !this.canPrompt() || actionFor(segment.category) !== 'ask' ||
         time < segment.segment[0] || time >= segment.segment[1] - 0.15) return false;
     return this.performSkip([segment]);
@@ -888,14 +925,15 @@ class SponsorBlockController {
     segments.forEach(segment => { this.skipped[segmentKey(segment)] = true; });
     this.video.currentTime = target;
     this.lastSkipText = `${segments[0].category} ${currentTime.toFixed(1)}-${end.toFixed(1)}`;
-    showNotification(`${text('sponsorBlock', 'skipping')} ${categoryLabel(segments[0].category)}`, 1600, 'yellow');
+    if (this.canPrompt()) this.showPrompt(segments[0], {from: currentTime, target});
+    else this.clearPrompt();
     return true;
   }
 
   skipCurrentSegment() {
     if (!this.canSkip()) return false;
     const {auto} = eligibleSegments(this.segments, this.video.currentTime, actionFor, this.skipped, this.prompted);
-    return auto.length ? this.performSkip(auto) : this.confirmPrompt();
+    return auto.length ? this.performSkip(auto) : !this.pendingPrompt?.undo && this.confirmPrompt();
   }
 
   manualSkipOrHighlight() {
@@ -903,7 +941,7 @@ class SponsorBlockController {
         this.videoID !== getCurrentVideoId()) {
       return false;
     }
-    if (this.pendingPrompt && this.confirmPrompt()) {
+    if (this.pendingPrompt && !this.pendingPrompt.undo && this.confirmPrompt()) {
       return 'skipped';
     }
     const currentTime = Number(this.video.currentTime);
@@ -942,13 +980,14 @@ class SponsorBlockController {
   }
 
   scheduleSkip() {
+    if (this.pendingPrompt?.undo && !this.canUndo(this.pendingPrompt.undo)) this.clearPrompt();
     if (!this.canSkip()) {
       this.cancelSkipTimer();
-      this.clearPrompt();
+      if (!this.pendingPrompt?.undo) this.clearPrompt();
       return;
     }
     const time = this.video.currentTime;
-    if (this.pendingPrompt) {
+    if (this.pendingPrompt && !this.pendingPrompt.undo) {
       const [start, end] = this.pendingPrompt.segment.segment;
       if (time < start || time >= end - 0.15 || !this.canPrompt()) this.clearPrompt();
       else return;

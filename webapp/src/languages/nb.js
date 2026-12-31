@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Hopp over: {category}",
+    undoSkip: "Hoppet over {category} · Trykk OK for å angre",
     highlightJump: "Hoppet til høydepunktet",
     noSegmentToSkip: "Ingenting å hoppe over",
     sponsor: "Sponsor",

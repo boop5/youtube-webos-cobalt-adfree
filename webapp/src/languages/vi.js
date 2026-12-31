@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Bỏ qua: {category}",
+    undoSkip: "Đã bỏ qua {category} · Nhấn OK để quay lại",
     highlightJump: "Đã chuyển đến đoạn nổi bật",
     noSegmentToSkip: "Không có đoạn để bỏ qua",
     sponsor: "Tài trợ",

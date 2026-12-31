@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Preskoči: {category}",
+    undoSkip: "Preskočeno ({category}) · OK za povratak",
     highlightJump: "Skok na istaknuti dio",
     noSegmentToSkip: "Nema što preskočiti",
     sponsor: "Sponzor",

@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · スキップ: {category}",
+    undoSkip: "{category}をスキップしました · OKで戻る",
     highlightJump: "見どころに移動しました",
     noSegmentToSkip: "スキップできる区間はありません",
     sponsor: "スポンサー",

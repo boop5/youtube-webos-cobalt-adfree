@@ -207,6 +207,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
     },
     createElement,
     activeElement: previousFocus,
+    querySelectorAll() { return []; },
     querySelector(selector) {
       if (selector === ':focus') return this.activeElement;
       if (elementsById.has(selector)) return elementsById.get(selector);
@@ -221,6 +222,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
     queueText: key => queueText(key, navigatorLanguages),
     window: {
       __ytafUiInitialized: false,
+      sponsorblock: sponsorFixture.controller,
       __ytafVideoQueue: {
         menuSettings: createVideoMenu(key => queueText(key, navigatorLanguages), () => configValues.videoMenu).settings
       },
@@ -316,6 +318,11 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
     active: () => documentMock.activeElement,
     previousFocus,
     container: appendedToBody[0],
+    dispatch(event) {
+      let blocked = false;
+      listeners[event.type]?.({ ...event, preventDefault() { blocked = true; }, stopPropagation() {} });
+      return blocked;
+    },
     key(key, keyCode) {
       for (const type of ['keydown', 'keyup']) {
         listeners[type]({ type, key, keyCode, repeat: false, preventDefault() {}, stopPropagation() {} });
@@ -622,6 +629,21 @@ test('watched videos can be toggled in General with OK or the pointer', () => {
   // A synthetic click immediately following OK must not toggle twice.
   ui.click(control.id);
   assert.equal(ui.getConfig('hideWatchedVideos'), true);
+});
+
+test('one SponsorBlock OK consumes its repeat and synthesized click but leaves the pointer and next OK free', () => {
+  let confirmations = 0;
+  const controller = { confirmPrompt() { return ++confirmations === 1; } };
+  const ui = renderUiForLocale(['de'], 'auto', false, undefined, { controller });
+  const enter = { key: 'Enter', keyCode: 13 };
+  for (const type of ['keydown', 'keypress', 'keydown', 'keyup']) {
+    assert.ok(ui.dispatch({ ...enter, type }), type);
+  }
+  assert.equal(confirmations, 1);
+  assert.equal(ui.dispatch({ type: 'click', detail: 0 }), true);
+  assert.equal(ui.dispatch({ type: 'click', detail: 1 }), false);
+  assert.equal(ui.dispatch({ ...enter, type: 'keydown' }), false);
+  assert.equal(ui.dispatch({ type: 'click', detail: 0 }), false);
 });
 
 test('pointer selects categories and toggles existing settings', () => {

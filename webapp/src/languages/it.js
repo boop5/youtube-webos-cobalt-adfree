@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Salta {category}",
+    undoSkip: "Segmento saltato ({category}) · OK per tornare indietro",
     highlightJump: 'Saltato al momento saliente',
     noSegmentToSkip: 'Nulla da saltare',
     sponsor: 'sponsor',

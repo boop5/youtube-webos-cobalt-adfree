@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · {category} überspringen",
+    undoSkip: "{category} übersprungen · OK zum Zurückspringen",
     highlightJump: 'Zum Highlight gesprungen',
     noSegmentToSkip: 'Nichts zu überspringen',
     sponsor: 'Sponsor',

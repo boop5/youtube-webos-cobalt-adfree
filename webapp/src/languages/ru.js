@@ -166,6 +166,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Пропустить {category}",
+    undoSkip: "Пропущено ({category}) · OK для возврата",
     highlightJump: 'Переход к главному моменту',
     noSegmentToSkip: 'Нечего пропускать',
     sponsor: 'спонсорская вставка',

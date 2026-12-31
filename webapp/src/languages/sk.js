@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Preskočiť: {category}",
+    undoSkip: "Preskočené ({category}) · OK pre návrat",
     highlightJump: "Prechod na hlavnú časť",
     noSegmentToSkip: "Nie je čo preskočiť",
     sponsor: "Sponzor",

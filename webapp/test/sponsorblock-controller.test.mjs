@@ -19,8 +19,9 @@ function setup(action = 'ask') {
     removeChild(node) { hints.splice(hints.indexOf(node),1); node.parentNode = null; }},
     getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
     createElement() { return {style: {}, addEventListener(type, cb) {this[type] = cb;}}; } };
-  const ctx = vm.createContext({...policy, window, document, getSponsorBlockSkipTarget,
-    configRead: name => config[name], showNotification() {}, text: (_, key) => key === 'askSkip' ? 'OK · {category}' : key,
+  const ctx = vm.createContext({...policy, window, document, Date, getSponsorBlockSkipTarget,
+    configRead: name => config[name], showNotification() {},
+    text: (_, key) => ({askSkip: 'OK · {category}', undoSkip: '{category} skipped · OK to undo'})[key] || key,
     categoryConfig: {sponsor: 'legacySponsor'}, categoryColors: {}, isNativeBackgroundOverlayActive: () => false});
   vm.runInContext(source.slice(source.indexOf('function categoryLabel'), source.indexOf('function getVideoDuration')) +
     source.slice(source.indexOf('class SponsorBlockController')) +
@@ -30,7 +31,7 @@ function setup(action = 'ask') {
   return {controller, video, config, hints, window, ctx};
 }
 
-test('ask hint leaves playback untouched until OK; OK consumes the prompt once', () => {
+test('ask hint leaves playback untouched until OK, then offers to undo that skip', () => {
   const {controller, video, hints} = setup();
   controller.scheduleSkip();
   assert.equal(video.currentTime,11);
@@ -39,8 +40,121 @@ test('ask hint leaves playback untouched until OK; OK consumes the prompt once',
   assert.equal(hints.length,1);
   assert.equal(controller.confirmPrompt(),true);
   assert.equal(video.currentTime,20);
+  assert.equal(hints.length,1);
+  assert.equal(hints[0].textContent, 'sponsor skipped · OK to undo');
+  assert.equal(controller.confirmPrompt(),true);
+  assert.equal(video.currentTime,11);
   assert.equal(hints.length,0);
   assert.equal(controller.confirmPrompt(),false);
+});
+
+test('OK after an automatic skip replays from the precise skip position without another skip', () => {
+  const {controller, video, hints} = setup('auto');
+  video.currentTime = 11.375;
+  controller.scheduleSkip();
+  assert.equal(video.currentTime, 20);
+  assert.equal(hints.length, 1);
+  assert.equal(hints[0].textContent, 'sponsor skipped · OK to undo');
+  video.currentTime = 21;
+  assert.equal(controller.confirmPrompt(), true);
+  controller.scheduleSkip();
+  assert.equal(video.currentTime, 11.375);
+  assert.equal(hints.length, 0);
+  assert.equal(controller.confirmPrompt(), false);
+});
+
+test('undo replays overlapping segments, leaving later segments and the manual shortcut active', () => {
+  const {controller, video, hints} = setup('auto');
+  controller.segments.push({category: 'sponsor', segment: [13, 16]}, {category: 'sponsor', segment: [32, 38]});
+  controller.scheduleSkip();
+  assert.equal(controller.manualSkipOrHighlight(), 'none');
+  assert.equal(video.currentTime, 20);
+  assert.equal(controller.confirmPrompt(), true);
+  video.currentTime = 14;
+  controller.scheduleSkip();
+  assert.equal(video.currentTime, 14);
+  assert.equal(hints.length, 0);
+  assert.equal(controller.manualSkipOrHighlight(), 'skipped');
+  assert.equal(video.currentTime, 20);
+  video.currentTime = 32;
+  controller.scheduleSkip();
+  assert.equal(video.currentTime, 38);
+  assert.equal(controller.confirmPrompt(), true);
+  assert.equal(video.currentTime, 32);
+});
+
+test('only the latest undo stays visible for five seconds and ignores stale pointer clicks', t => {
+  t.mock.timers.enable({apis: ['Date', 'setTimeout']});
+  const {controller, video, hints, window} = setup('auto');
+  Object.assign(window, {setTimeout, clearTimeout});
+  controller.segments.push({category: 'sponsor', segment: [22, 30]});
+  controller.scheduleSkip();
+  const previous = hints[0];
+  t.mock.timers.tick(2000);
+  video.currentTime = 22;
+  controller.scheduleSkip();
+  assert.equal(video.currentTime, 30);
+  previous.click({preventDefault() {}, stopPropagation() {}});
+  assert.equal(video.currentTime, 30);
+  t.mock.timers.tick(4999);
+  assert.equal(hints.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(hints.length, 0);
+  assert.equal(controller.confirmPrompt(), false);
+  assert.equal(video.currentTime, 30);
+});
+
+test('the skip’s own seek keeps undo usable but navigation, a different seek and overlays cancel it', () => {
+  const {controller, video, hints} = setup('auto');
+  controller.scheduleSkip();
+  video.seeking = true;
+  controller.scheduleSkip();
+  assert.equal(hints.length, 1);
+  hints[0].click({preventDefault() {}, stopPropagation() {}});
+  assert.equal(video.currentTime, 11);
+  assert.equal(hints.length, 0);
+
+  const slowSeek = setup('auto');
+  slowSeek.controller.scheduleSkip();
+  slowSeek.video.seeking = true;
+  slowSeek.video.currentTime = 11;
+  slowSeek.controller.scheduleSkip();
+  slowSeek.video.currentTime = 20;
+  slowSeek.video.seeking = false;
+  assert.equal(slowSeek.controller.confirmPrompt(), true);
+  assert.equal(slowSeek.video.currentTime, 11);
+
+  for (const change of [
+    ({window}) => { window.location.hash = '#/watch?v=lmnopqrstuv'; },
+    ({video}) => { video.isConnected = false; },
+    ({video}) => { video.ended = true; },
+    ({video}) => { video.seeking = true; video.currentTime = 45; },
+    ({config}) => { config.enableSponsorBlock = false; },
+    ({controller}) => { controller.promptUiBlocked = true; },
+    ({ctx}) => { ctx.isNativeBackgroundOverlayActive = () => true; },
+    ({ctx}) => { ctx.document.hidden = true; },
+    ({ctx}) => { ctx.document.querySelector = selector => selector.includes('.ytaf-queue-panel') ? {} : null; }
+  ]) {
+    const player = setup('auto');
+    player.controller.scheduleSkip();
+    change(player);
+    const position = player.video.currentTime;
+    player.controller.scheduleSkip();
+    assert.equal(player.hints.length, 0, String(change));
+    assert.equal(player.controller.confirmPrompt(), false);
+    assert.equal(player.video.currentTime, position);
+  }
+});
+
+test('visible player controls own OK even if they appear after the skip', () => {
+  const {controller, video, hints, ctx, window} = setup('auto');
+  controller.scheduleSkip();
+  const control = {getClientRects: () => [{}], getAttribute: () => null};
+  ctx.document.querySelectorAll = selector => selector.includes('ytlr-player-controls') ? [control] : [];
+  window.getComputedStyle = () => ({display: 'block', visibility: 'visible', opacity: '1'});
+  assert.equal(controller.confirmPrompt(), false);
+  assert.equal(video.currentTime, 20);
+  assert.equal(hints.length, 0);
 });
 
 test('ignoring a hint never seeks; stale OK on a new video is rejected', () => {
@@ -63,7 +177,7 @@ test('auto mode skips, marker and off modes do not, and exceptions override both
     const {controller, video, hints} = setup(action);
     controller.scheduleSkip();
     assert.equal(video.currentTime, action === 'auto' ? 20 : 11);
-    assert.equal(hints.length,0);
+    assert.equal(hints.length,action === 'auto' ? 1 : 0);
   }
   for (const action of ['auto','ask']) {
     const {controller, video, config, hints} = setup(action);
@@ -98,7 +212,7 @@ test('manualSkipOrHighlight skips segment in markers mode, confirms prompts, jum
   assert.equal(ask.hints.length, 1);
   assert.equal(ask.controller.manualSkipOrHighlight(), 'skipped');
   assert.equal(ask.video.currentTime, 20);
-  assert.equal(ask.hints.length, 0);
+  assert.equal(ask.hints[0].textContent, 'sponsor skipped · OK to undo');
 
   const hl = setup('auto');
   hl.video.currentTime = 5;

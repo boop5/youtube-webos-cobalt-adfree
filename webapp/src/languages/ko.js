@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · 건너뛰기: {category}",
+    undoSkip: "{category} 건너뜀 · OK로 되돌리기",
     highlightJump: "주요 장면으로 이동했습니다",
     noSegmentToSkip: "건너뛸 구간이 없습니다",
     sponsor: "협찬",

@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Spring over: {category}",
+    undoSkip: "{category} sprunget over · Tryk OK for at fortryde",
     highlightJump: "Sprang til højdepunktet",
     noSegmentToSkip: "Intet at springe over",
     sponsor: "Sponsor",

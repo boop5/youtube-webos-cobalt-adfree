@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Παράλειψη: {category}",
+    undoSkip: "Παραλείφθηκε ({category}) · OK για αναίρεση",
     highlightJump: "Μετάβαση στο σημαντικό σημείο",
     noSegmentToSkip: "Δεν υπάρχει τμήμα για παράλειψη",
     sponsor: "Χορηγός",

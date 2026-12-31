@@ -146,6 +146,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Pular {category}",
+    undoSkip: "Trecho pulado ({category}) · OK para voltar",
     highlightJump: 'Pulou para o destaque',
     noSegmentToSkip: 'Nada para pular',
     sponsor: 'patrocinador', intro: 'introdução', outro: 'encerramento', interaction: 'interação',

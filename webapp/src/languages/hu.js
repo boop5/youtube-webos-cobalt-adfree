@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Átugrás: {category}",
+    undoSkip: "{category} átugorva · OK a visszavonáshoz",
     highlightJump: "Ugrás a kiemelt részhez",
     noSegmentToSkip: "Nincs mit átugrani",
     sponsor: "Szponzoráció",

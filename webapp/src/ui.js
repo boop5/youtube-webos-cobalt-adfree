@@ -1773,18 +1773,18 @@ export function userScriptStartUI() {
     if (isActivationKey && sponsorActivationHeld) {
       if (evt.type === 'keyup') sponsorActivationHeld = false;
       if (evt.type !== 'keydown' || evt.repeat || Date.now() - sponsorActivationAt < 1200) {
-        evt.preventDefault();
-        evt.stopPropagation();
+        sponsorActivationAt = Date.now();
+        consumeShortcutEvent(evt);
         return false;
       }
       sponsorActivationHeld = false;
     }
+    if (evt.type === 'keydown') sponsorActivationAt = 0;
     if (!menuOpen && isActivationKey && evt.type === 'keydown' && !evt.repeat &&
         !isNumericInputContext(evt) && window.sponsorblock?.confirmPrompt()) {
       sponsorActivationHeld = true;
       sponsorActivationAt = Date.now();
-      evt.preventDefault();
-      evt.stopPropagation();
+      consumeShortcutEvent(evt);
       return false;
     }
 
@@ -2006,6 +2006,13 @@ export function userScriptStartUI() {
   document.addEventListener('keydown', eventHandler, true);
   document.addEventListener('keypress', eventHandler, true);
   document.addEventListener('keyup', eventHandler, true);
+  // The TV can synthesize a click after OK has already replaced the skip hint
+  // with Undo. A pointer click or a fresh key press is a separate action.
+  document.addEventListener('click', evt => {
+    if (evt.detail === 0 && sponsorActivationAt && Date.now() - sponsorActivationAt < 400) {
+      consumeShortcutEvent(evt);
+    }
+  }, true);
   // YouTube's visible player controls can reclaim focus after handling a key.
   // While our menu is open, keep focus modal and restore the last menu item.
   document.addEventListener('focus', guardMenuFocus, true);

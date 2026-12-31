@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Lewati: {category}",
+    undoSkip: "{category} dilewati · OK untuk kembali",
     highlightJump: "Melompat ke sorotan",
     noSegmentToSkip: "Tidak ada yang bisa dilewati",
     sponsor: "Sponsor",

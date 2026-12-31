@@ -563,3 +563,15 @@
   color: #101316;
   background: #75ed9d;
 }
+
+/* Keep the undo hint clear of captions and player controls. */
+.ytaf-sponsorblock-undo {
+  max-width: 62vw;
+  padding: .8vh 1.4vh;
+  font-size: 2.1vh;
+  line-height: 1.25;
+  background: rgba(15, 17, 20, .84);
+  border-width: 0 0 0 .35vh;
+  border-radius: .6vh;
+}
+.ytaf-sponsorblock-undo:hover { background: #24292e; }

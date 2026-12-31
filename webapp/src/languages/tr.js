@@ -165,6 +165,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Atla: {category}",
+    undoSkip: "{category} atlandı · Geri almak için OK",
     highlightJump: "Öne çıkan bölüme geçildi",
     noSegmentToSkip: "Atlanacak bölüm yok",
     sponsor: "Sponsor",

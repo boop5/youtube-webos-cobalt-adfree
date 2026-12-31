@@ -146,6 +146,7 @@ export default {
   },
   sponsorBlock: {
     askSkip: "OK · Passer {category}",
+    undoSkip: "Passage ignoré ({category}) · OK pour revenir",
     highlightJump: 'Allé au moment fort',
     noSegmentToSkip: 'Rien à passer',
     sponsor: 'sponsor', intro: 'introduction', outro: 'conclusion', interaction: 'interaction',
