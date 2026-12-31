@@ -89,6 +89,10 @@
   border-right: 1px solid #343a40;
   overflow: hidden;
 }
+.ytaf-category-list {
+  position: relative;
+  top: 0;
+}
 .ytaf-category-wrapper {
   /* Fallback before explicit pixel geometry is available. The clipping
      sidebar has no horizontal padding; each wrapper owns its own gutters. */

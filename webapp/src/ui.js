@@ -66,7 +66,6 @@ export function userScriptStartUI() {
   const categoryControls = {};
   const lastPageFocus = {};
   let menuScrollFrame = null;
-  let menuOffset = 0;
   let menuContent = null;
   let menuViewport = null;
   let heldDirection = null;
@@ -177,34 +176,54 @@ export function userScriptStartUI() {
     menuViewport.scrollLeft = 0;
   }
 
+  // Cobalt can reset scrollTop after programmatic focus. Move each column's
+  // inner panel instead, keeping the outer viewport and divider fixed.
+  function createPanelScroll(viewport, getContent) {
+    let offset = 0;
+    const visibleMargin = 8;
+    function scrollBy(pixels) {
+      const content = getContent();
+      const maximum = Math.max(0, content.scrollHeight - viewport.clientHeight + 2 * visibleMargin);
+      offset = Math.max(0, Math.min(maximum, offset + pixels));
+      content.style.top = `${-offset}px`;
+    }
+    viewport.addEventListener('wheel', (evt) => {
+      if (!isContainerOpen()) return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      const delta = Number(evt.deltaY) || 0;
+      scrollBy(evt.deltaMode === 1 ? delta * 24 : evt.deltaMode === 2 ? delta * viewport.clientHeight : delta);
+    }, { passive: false });
+
+    return {
+      reset() {
+        offset = 0;
+        getContent().style.top = '0';
+      },
+      reveal(row) {
+        viewport.scrollTop = 0;
+        const bounds = viewport.getBoundingClientRect();
+        const item = row.getBoundingClientRect();
+        const top = item.top - bounds.top - visibleMargin;
+        const bottom = item.bottom - bounds.bottom + visibleMargin;
+        scrollBy(top < 0 ? top : Math.max(0, bottom));
+      }
+    };
+  }
+
   function scrollMenuItemIntoView(item) {
     resetHorizontalScroll();
-    if (!item || !menuContent || !menuViewport || !menuContent.contains(item)) return;
-
-    // Cobalt resets an overflow container's scrollTop after programmatic focus.
-    // Keep the viewport fixed and move its inner panel instead.
     uiContainer.scrollTop = 0;
-    menuViewport.scrollTop = 0;
-
-    const visibleMargin = 8;
-    const row = item.dataset.ytafControl !== 'info' && item.parentElement && menuContent.contains(item.parentElement)
-      ? item.parentElement
-      : item;
-    const viewportRect = menuViewport.getBoundingClientRect();
-    const itemRect = row.getBoundingClientRect();
-    const visibleTop = viewportRect.top + visibleMargin;
-    const visibleBottom = viewportRect.bottom - visibleMargin;
-
-    if (itemRect.top < visibleTop) {
-      menuOffset += itemRect.top - visibleTop;
-    } else if (itemRect.bottom > visibleBottom) {
-      menuOffset += itemRect.bottom - visibleBottom;
+    layout.scrollTop = 0;
+    if (!item) return;
+    if (sidebar.contains(item)) {
+      sidebarScroll.reveal(item.parentElement);
+    } else if (menuContent.contains(item)) {
+      const row = item.dataset.ytafControl !== 'info' && item.parentElement && menuContent.contains(item.parentElement)
+        ? item.parentElement
+        : item;
+      pageScroll.reveal(row);
     }
-
-    const viewportHeight = Math.max(0, visibleBottom - visibleTop);
-    const maximumOffset = Math.max(0, menuContent.scrollHeight - viewportHeight);
-    menuOffset = Math.max(0, Math.min(maximumOffset, menuOffset));
-    menuContent.style.top = `${-menuOffset}px`;
   }
 
   function queueMenuItemScroll(item) {
@@ -253,8 +272,7 @@ export function userScriptStartUI() {
       categoryControls[key].setAttribute('aria-selected', selected ? 'true' : 'false');
     });
     menuContent = pages[name];
-    menuOffset = 0;
-    menuContent.style.top = '0';
+    pageScroll.reset();
     if (name === 'sponsorblock' && isContainerOpen()) refreshChannelExceptions();
     if (name === 'videoMenu') videoMenu.refresh();
   }
@@ -379,18 +397,13 @@ export function userScriptStartUI() {
   sidebar.classList.add('ytaf-settings-sidebar');
   sidebar.setAttribute('role', 'tablist');
   sidebar.setAttribute('aria-orientation', 'vertical');
+  const tabList = document.createElement('div');
+  tabList.classList.add('ytaf-category-list');
+  sidebar.appendChild(tabList);
+  const sidebarScroll = createPanelScroll(sidebar, () => tabList);
   menuViewport = document.createElement('div');
   menuViewport.classList.add('ytaf-ui-viewport');
-  menuViewport.addEventListener('wheel', (evt) => {
-    if (!isContainerOpen()) return;
-    evt.preventDefault();
-    evt.stopPropagation();
-    const delta = Number(evt.deltaY) || 0;
-    const pixels = evt.deltaMode === 1 ? delta * 24 : evt.deltaMode === 2 ? delta * menuViewport.clientHeight : delta;
-    const maximumOffset = Math.max(0, menuContent.scrollHeight - menuViewport.clientHeight + 16);
-    menuOffset = Math.max(0, Math.min(maximumOffset, menuOffset + pixels));
-    menuContent.style.top = `${-menuOffset}px`;
-  }, { passive: false });
+  const pageScroll = createPanelScroll(menuViewport, () => menuContent);
   const queue = window.__ytafVideoQueue;
   const videoMenu = queue?.menuSettings && createVideoMenuSettings({
     doc: document, text, checkboxTools, focusItem, entries: queue.menuSettings,
@@ -432,7 +445,7 @@ export function userScriptStartUI() {
     control.appendChild(icon);
     control.appendChild(label);
     wrapper.appendChild(control);
-    sidebar.appendChild(wrapper);
+    tabList.appendChild(wrapper);
     categoryControls[key] = control;
     wrapper.addEventListener('click', (evt) => {
       if (Number(wrapper.dataset.ytafIgnoreClickUntil || 0) > Date.now()) {
@@ -1596,6 +1609,7 @@ export function userScriptStartUI() {
     window.addEventListener('resize', () => {
       if (!isContainerOpen()) return;
       sizeSettingsLayout();
+      sidebarScroll.reveal(categoryControls[activePage].parentElement);
       queueMenuItemScroll(document.activeElement);
     });
   }
@@ -1633,8 +1647,7 @@ export function userScriptStartUI() {
     if (activePage === 'videoMenu') videoMenu.refresh();
     applyVisibleContainerStyles();
     dispatchUiVisibilityChanged(true);
-    menuOffset = 0;
-    menuContent.style.top = '0';
+    pageScroll.reset();
     uiContainer.scrollTop = 0;
 
     setTimeout(() => {

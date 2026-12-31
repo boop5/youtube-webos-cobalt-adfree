@@ -48,6 +48,7 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
       style: {},
       clientWidth: 0,
       clientHeight: 0,
+      scrollHeight: 0,
       textContent: '',
       classList: {
         add(...tokens) {
@@ -291,6 +292,12 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
   const qualityControl = elementsById.get('#__quality_preference');
   assert.ok(qualityControl, 'expected #__quality_preference control to be rendered');
 
+  function flushFrames() {
+    const callbacks = Array.from(frames.values());
+    frames.clear();
+    callbacks.forEach((callback) => callback());
+  }
+
   return {
     qualityControl,
     qualityWrapper: qualityControl.parentElement,
@@ -308,13 +315,12 @@ function renderUiForLocale(navigatorLanguages, initialQualityPreference = 'auto'
     key(key, keyCode) {
       for (const type of ['keydown', 'keyup']) {
         listeners[type]({ type, key, keyCode, repeat: false, preventDefault() {}, stopPropagation() {} });
-        const callbacks = Array.from(frames.values());
-        frames.clear();
-        callbacks.forEach((callback) => callback());
+        flushFrames();
       }
     },
     click(id) {
       elementsById.get('#' + id).parentElement.listeners.click({ preventDefault() {}, stopPropagation() {} });
+      flushFrames();
     }
   };
 }
@@ -658,8 +664,9 @@ test('sidebar category items keep symmetric horizontal gutters inside the clippi
   const sidebar = layout.children[0];
   const px = (value) => Number.parseInt(value, 10);
   const sidebarWidth = px(sidebar.style.width);
-  assert.ok(sidebar.children.length >= 6);
-  for (const wrapper of sidebar.children) {
+  const wrappers = sidebar.children[0].children;
+  assert.ok(wrappers.length >= 6);
+  for (const wrapper of wrappers) {
     const left = px(wrapper.style.marginLeft);
     const right = px(wrapper.style.marginRight);
     const itemWidth = px(wrapper.style.width);
@@ -672,18 +679,77 @@ test('sidebar category items keep symmetric horizontal gutters inside the clippi
       'right edge and focus border leave symmetric room before the 1px divider'
     );
   }
-  const sizes = sidebar.children.map((w) => [w.style.marginLeft, w.style.marginRight, w.style.width]);
+  const sizes = wrappers.map((w) => [w.style.marginLeft, w.style.marginRight, w.style.width]);
   ui.key('ArrowDown', 40);
   ui.key('ArrowRight', 39);
   ui.key('ArrowLeft', 37);
   assert.deepEqual(
-    sidebar.children.map((w) => [w.style.marginLeft, w.style.marginRight, w.style.width]),
+    wrappers.map((w) => [w.style.marginLeft, w.style.marginRight, w.style.width]),
     sizes
   );
   const css = readFileSync(new URL('../src/ui.css', import.meta.url), 'utf8');
   assert.match(css, /\.ytaf-ui-container \.ytaf-settings-sidebar\s*\{[^}]*padding:\s*\.4vh 0;/);
   assert.match(css, /\.ytaf-category-wrapper\s*\{[^}]*width:\s*94%/);
   assert.match(css, /\.ytaf-ui-container \.ytaf-category\s*\{[^}]*width:\s*auto;/);
+});
+
+test('the settings tab list follows D-pad and pointer focus with an independent wheel offset', () => {
+  const ui = renderUiForLocale(['de']);
+  const [sidebar, viewport] = ui.container.children[1].children;
+  const list = sidebar.children[0];
+  // Only two full tabs fit, forcing scrolling in both directions.
+  sidebar.clientHeight = viewport.clientHeight = 110;
+  sidebar.getBoundingClientRect = () => ({ top: 50, bottom: 160 });
+  list.scrollHeight = list.children.length * 44;
+  list.children.forEach((wrapper, i) => {
+    wrapper.getBoundingClientRect = () => {
+      const top = 50 + 4 + i * 44 + (parseFloat(list.style.top) || 0) - sidebar.scrollTop;
+      return { top, bottom: top + 40 };
+    };
+  });
+  const assertVisible = (wrapper) => {
+    assert.equal(ui.active().parentElement, wrapper);
+    const { top, bottom } = wrapper.getBoundingClientRect();
+    assert.ok(top >= 50 && bottom <= 160, `tab at ${top}…${bottom} is inside 50…160`);
+  };
+  ui.key('Green', 404);
+  assertVisible(list.children[0]);
+  for (const wrapper of list.children.slice(1)) {
+    sidebar.scrollTop = 22;
+    ui.key('ArrowDown', 40);
+    assert.equal(sidebar.scrollTop, 0);
+    assertVisible(wrapper);
+  }
+  const lastOffset = list.style.top;
+  assert.ok(parseFloat(lastOffset) < 0);
+  ui.key('ArrowRight', 39);
+  const page = ui.getElement('__ytaf_page_information');
+  page.scrollHeight = 350;
+  function wheel(target, deltaY, deltaMode) {
+    let prevented = false;
+    let stopped = false;
+    target.listeners.wheel({ deltaY, deltaMode,
+      preventDefault() { prevented = true; }, stopPropagation() { stopped = true; } });
+    assert.ok(prevented && stopped);
+  }
+  wheel(viewport, 30, 0);
+  assert.equal(page.style.top, '-30px');
+  assert.equal(list.style.top, lastOffset);
+  wheel(sidebar, -10, 2);
+  assert.equal(list.style.top, '0px');
+  wheel(sidebar, 1, 1);
+  assert.equal(list.style.top, '-24px');
+  assert.equal(page.style.top, '-30px');
+  ui.key('ArrowLeft', 37);
+  assertVisible(list.children.at(-1));
+  for (const wrapper of list.children.slice(0, -1).reverse()) {
+    ui.key('ArrowUp', 38);
+    assertVisible(wrapper);
+  }
+  assert.equal(list.style.top, '0px');
+  wheel(sidebar, 30, 0);
+  ui.click('__ytaf_category_general');
+  assertVisible(list.children[0]);
 });
 
 test('Appearance skips collapsed DeArrow options and preserves individual choices', () => {
