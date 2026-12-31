@@ -3,7 +3,7 @@
 [![Latest release](https://img.shields.io/github/v/release/boop5/youtube-webos-cobalt-adfree?label=latest%20release)](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/boop5/youtube-webos-cobalt-adfree/total?label=downloads)](https://github.com/boop5/youtube-webos-cobalt-adfree/releases)
 
-This fork adds [AiSList](https://github.com/Override92/AiSList) channel filtering to [RF1705’s YouTube Cobalt AdFree v3.2.2](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/tag/v3.2.2). It uses the original TV package ID, so installing the fork replaces the existing YouTube or AdFree app.
+This fork adds [AiSList](https://github.com/Override92/AiSList) channel filtering to [RF1705’s YouTube Cobalt AdFree v3.2.3](https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/tag/v3.2.3). It uses the original TV package ID, so installing the fork replaces the existing YouTube or AdFree app.
 
 ## Install with Glasshouse
 
@@ -40,7 +40,11 @@ The app runs on **Cobalt 25 LTS (25.lts.60) / Starboard 14**. Press **GREEN** on
 
 ![YouTube playback with SponsorBlock segments and dislike counts](docs/images/playback.webp)
 
-## Upstream changes in v3.2.2
+## Upstream changes in v3.2.3
+
+- **High CPU usage fixed** — In versions 3.2.1 and 3.2.2, the app could keep a full CPU core busy after browsing or switching videos ([#285](https://github.com/RF1705/youtube-webos-cobalt-adfree/issues/285)). A bug in Cobalt's UDP code, used for HTTP/3, kept waking the network thread. HTTP/3 stays enabled.
+
+### New in v3.2.2
 
 - **Startup crash fixed** — On some webOS TVs, versions 3.1.0 to 3.2.1 closed a few seconds after launch because the TV's own Widevine library crashed ([#280](https://github.com/RF1705/youtube-webos-cobalt-adfree/issues/280)). The Widevine check now runs in a separate process, so the app keeps running. DRM-protected videos remain unavailable on those TVs.
 
@@ -268,13 +272,13 @@ Relevant build scripts include:
 
 ### Rebuild this TV release with the upstream runtime
 
-On Linux with Node.js 24, Python 3, jq, curl and dpkg, run these commands from the repository root. The checksum pins the original v3.2.2 TV runtime. The packaging script replaces the injected web assets and keeps the original executable, libraries and notices.
+On Linux with Node.js 24, Python 3, jq, curl and dpkg, run these commands from the repository root. The checksum pins the original v3.2.3 TV runtime. The packaging script replaces the injected web assets and keeps the original executable, libraries and notices.
 
 ```sh
 set -e
 mkdir -p downloads
-curl -fL https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/download/v3.2.2/youtube.leanback.v4_3.2.2_arm.ipk -o downloads/upstream.ipk
-echo 'd84c4dbafdaa54abd9bc172d6824241f15c1d3cf011516bf30f4613cfc824c3f  downloads/upstream.ipk' | sha256sum -c -
+curl -fL https://github.com/RF1705/youtube-webos-cobalt-adfree/releases/download/v3.2.3/youtube.leanback.v4_3.2.3_arm.ipk -o downloads/upstream.ipk
+echo 'd5dcd5d83ad845e38878019905ed6dcc7a2d730d962f154dc29e5e06b59d1cfb  downloads/upstream.ipk' | sha256sum -c -
 dpkg-deb -x downloads/upstream.ipk downloads/runtime
 npm ci --ignore-scripts
 npm --prefix webapp ci --ignore-scripts
