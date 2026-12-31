@@ -27,6 +27,8 @@ import { userScriptStartEndscreenCards } from './endscreen-cards.js';
 import { userScriptStartOnScreenClock } from './on-screen-clock.js';
 import { installQueuePanel } from './queue-panel.mjs';
 import './queue-panel.css';
+import { installChapterPanel } from './chapter-panel.mjs';
+import './chapter-panel.css';
 import { createDiscoverSource } from './discover.mjs';
 import { createDiscoverPanel } from './discover-panel.mjs';
 import { discoverText } from './languages/discover.mjs';
@@ -122,6 +124,14 @@ export async function startUserScript() {
     handleInitialLaunch();
   } catch (err) {
     console.warn('[ytaf] Failed to apply startup page:', err);
+  }
+
+  try {
+    window.__ytafChapters = installChapterPanel({
+      win: window, t: key => langText('ui', key)
+    });
+  } catch (err) {
+    console.warn('[ytaf] Could not initialize chapters', err);
   }
 
   try {

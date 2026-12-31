@@ -18,6 +18,12 @@ This fork adds [AiSList](https://github.com/Override92/AiSList) channel filterin
 
 For a one-time installation you can also use the TV IPK from the [latest release](https://github.com/boop5/youtube-webos-cobalt-adfree/releases/latest) in **Install app from a URL or file**.
 
+## Video chapters
+
+On videos with chapters, show the playback controls and click the **chapter name** next to the elapsed time with the Magic Remote. The list opens on the right with the current chapter marked in red and the selection in white. Use the wheel or **↑ / ↓** to browse. Click a chapter or press **OK** to jump to its start. **Back** or **✕** closes the list without seeking. A paused video stays paused.
+
+For a shortcut, assign **Show chapters** under **GREEN → Button mapping** (**GRÜN → Tastenbelegung → Kapitel anzeigen**). The app reads the chapter titles and time ranges from YouTube’s TV player without extra requests. The list is available when the player supplies chapter data for a seekable video.
+
 ## Watched videos
 
 The app hides watched videos by default on Home, in Subscriptions, in topic feeds and among recommendations under the player. Open **GREEN → General → Hide watched videos (90% or more)** (**GRÜN → Allgemein → Gesehene Videos ausblenden (ab 90 %)**) to change this. Reopen the feed to see the change.

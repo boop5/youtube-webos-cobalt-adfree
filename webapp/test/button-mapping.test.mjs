@@ -666,7 +666,27 @@ test('all mapped webapp actions execute cleanly via native color gestures and di
   assert.equal(ui.getConfig('onScreenClockMode'), 'off');
 });
 
-test('all 9 locales define and translate new button mapping and SponsorBlock manual keys', () => {
+test('chapter shortcuts open and close the list without remapping existing defaults', () => {
+  const mappings = buttonMapping.createDefaultButtonMappings();
+  mappings['2'] = 'toggle_chapters';
+  mappings.yellow.short = 'toggle_chapters';
+  const ui = createUiHarness({config: {buttonMappings: mappings}});
+  let open = false;
+  ui.windowMock.__ytafChapters = {
+    isOpen: () => open,
+    toggle() { open = !open; return true; }
+  };
+  assert.ok(ui.pressKey({key: '2', keyCode: 50}).down.prevented);
+  assert.equal(open, true);
+  ui.pressKey({key: '0', keyCode: 48});
+  assert.equal(ui.getSubtitleCalls(), 0);
+  ui.pressKey({key: '2', keyCode: 50});
+  assert.equal(open, false);
+  ui.pressKey({ctrlKey: true, altKey: true, keyCode: 405});
+  assert.equal(open, true);
+});
+
+test('all locales define and translate new button mapping and SponsorBlock manual keys', () => {
   const en = loadLocale('en');
   const requiredUiKeys = [
     'buttonRed',
@@ -690,6 +710,9 @@ test('all 9 locales define and translate new button mapping and SponsorBlock man
     'actionToggleOledTheme',
     'actionSponsorBlockSkip',
     'actionToggleClock',
+    'actionToggleChapters',
+    'chapters',
+    'closeChapters',
     'buttonRestoreDefaults',
     'buttonDefaultsRestored',
     'seekBackward10Toast',

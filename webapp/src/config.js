@@ -79,7 +79,8 @@ const BUTTON_WEBAPP_ACTIONS = [
   'toggle_oled_theme',
   'sponsorblock_skip',
   'toggle_clock',
-  'toggle_queue'
+  'toggle_queue',
+  'toggle_chapters'
 ];
 const BUTTON_COLOR_ACTIONS = [
   'unassigned',

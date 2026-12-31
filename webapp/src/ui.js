@@ -1084,7 +1084,8 @@ export function userScriptStartUI() {
     toggle_oled_theme: 'actionToggleOledTheme',
     sponsorblock_skip: 'actionSponsorBlockSkip',
     toggle_clock: 'actionToggleClock',
-    toggle_queue: 'actionToggleQueue'
+    toggle_queue: 'actionToggleQueue',
+    toggle_chapters: 'actionToggleChapters'
   };
   const COLOR_LABEL_KEYS = {
     red: 'buttonRed',
@@ -1227,7 +1228,10 @@ export function userScriptStartUI() {
         return true;
       }
       case 'toggle_queue':
+        window.__ytafChapters?.close();
         return Boolean(window.__ytafVideoQueue?.togglePanel?.());
+      case 'toggle_chapters':
+        return Boolean(window.__ytafChapters?.toggle());
       case 'visualizer':
       case 'screen_off':
         // Handled natively in C++ on builds with Ytaf.ColorBindings / Ytaf.BlueBindings.
@@ -1958,6 +1962,11 @@ export function userScriptStartUI() {
     const digit = !menuOpen ? parseDigitKeyEvent(evt) : null;
     if (digit !== null) {
       const action = buttonMappings[digit];
+      const chaptersOpen = window.__ytafChapters?.isOpen();
+      if (chaptersOpen && action !== 'toggle_chapters') {
+        consumeShortcutEvent(evt);
+        return false;
+      }
       if (action && action !== 'unassigned') {
         if (evt.type === 'keyup' && handledDigitKey === digit) {
           handledDigitKey = null;
@@ -1971,7 +1980,7 @@ export function userScriptStartUI() {
         if (
           evt.type === 'keydown' &&
           !evt.repeat &&
-          !isDigitShortcutSuppressed(evt, document, window) &&
+          (chaptersOpen || !isDigitShortcutSuppressed(evt, document, window)) &&
           executeButtonAction(action)
         ) {
           handledDigitKey = digit;
