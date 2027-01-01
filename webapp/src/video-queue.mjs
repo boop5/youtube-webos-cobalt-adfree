@@ -274,24 +274,32 @@ export function updateUpNextCard({ card, original }, entry) {
 
 // The native list keeps drawing its old tiles after a change of its data. Its
 // redraw method has a minified name, so find it by what it does.
-export function redrawQueueRows(doc, rows, inserted) {
+export function updateWatchRows(doc, update) {
   const view = doc.querySelector('ytlr-pivot ytlr-section-list-renderer')?.__instance;
   const data = view?.props?.data;
-  // A hidden list draws the current data itself when it is shown.
-  if (!data || data.contents !== rows) return false;
+  if (!Array.isArray(data?.contents)) return false;
   for (let proto = Object.getPrototypeOf(view); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
     for (const key of Object.getOwnPropertyNames(proto)) {
       const method = Object.getOwnPropertyDescriptor(proto, key).value;
       if (key === 'constructor' || typeof method !== 'function' || method.length ||
         !/nextState:\s*this\.state\b/.test(Function.prototype.toString.call(method))) continue;
+      if (!update(data)) return false;
       data.version = (data.version || 0) + 1;
-      // Keep the focus on the row the viewer is in when ours is put above it.
-      if (inserted) data.selectedIndex = (data.selectedIndex || 0) + 1;
       method.call(view);
       return true;
     }
   }
   return false;
+}
+
+export function redrawQueueRows(doc, rows, inserted) {
+  return updateWatchRows(doc, data => {
+    // A hidden list draws the current data itself when it is shown.
+    if (data.contents !== rows) return false;
+    // Keep the focus on the row the viewer is in when ours is put above it.
+    if (inserted) data.selectedIndex = (data.selectedIndex || 0) + 1;
+    return true;
+  });
 }
 
 // Both local pages use the same command interceptor, never a service call.

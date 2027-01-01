@@ -1,3 +1,5 @@
+import { feedCard } from './feed-card.mjs';
+
 const AD_KEYS = [
   'adBreakHeartbeatParams',
   'adBreakParams',
@@ -494,6 +496,54 @@ function adjustSelectionIndices(owner, removedIndex, newLength) {
 
     owner[key] = next;
   }
+}
+
+// The watch pivot uses a separate horizontal list for each line of its
+// grid. A titled, independently paged or scrollable shelf is a different list.
+function watchGridList(row) {
+  const shelf = row?.shelfRenderer;
+  if (shelf?.tvhtml5ShelfRendererType !== 'TVHTML5_SHELF_RENDERER_TYPE_GRID' ||
+      shelf.ytafVideoQueueShelf || hasContinuations(shelf)) return null;
+  const title = shelf.headerRenderer?.shelfHeaderRenderer?.title || shelf.shelfHeaderRenderer?.title ||
+    shelf.headerRenderer?.title || shelf.title;
+  if (title && (typeof title.simpleText !== 'string' || title.simpleText.trim())) return null;
+  const list = shelf.content?.horizontalListRenderer;
+  if (!Array.isArray(list?.items) || !list.items.length || hasContinuations(list) ||
+      !Number.isInteger(list.visibleItemCount) || list.items.length > list.visibleItemCount) return null;
+  return list.items.every(item => feedCard(item)) ? list : null;
+}
+
+export function compactWatchRows(section, first = 1) {
+  const rows = section?.contents;
+  if (!Array.isArray(rows)) return false;
+  let changed = false;
+  for (let i = first; i < rows.length; i++) {
+    const previous = watchGridList(rows[i - 1]);
+    if (!previous || previous.items.length === previous.visibleItemCount) continue;
+    const list = watchGridList(rows[i]);
+    if (list?.visibleItemCount !== previous.visibleItemCount) continue;
+
+    const start = previous.items.length;
+    const count = Math.min(list.items.length, previous.visibleItemCount - start);
+    // Follow a selected video across both the row and column boundaries.
+    for (const key of SELECTION_INDEX_KEYS) {
+      const column = list[key] ?? 0;
+      if (!Number.isInteger(column) || column < 0) continue;
+      if (section[key] === i && column < count) {
+        section[key] = i - 1;
+        previous[key] = start + column;
+      }
+      if (column > 0) list[key] = Math.max(0, column - count);
+    }
+    previous.items.push(...list.items.splice(0, count));
+    changed = true;
+    if (!list.items.length) {
+      rows.splice(i, 1);
+      adjustSelectionIndices(section, i, rows.length);
+      i--;
+    }
+  }
+  return changed;
 }
 
 // Share the list walk so multiple filters repair TV focus and empty shelves

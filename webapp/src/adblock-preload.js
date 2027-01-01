@@ -1,4 +1,4 @@
-import { findCommandResolver, installVideoQueue } from './video-queue.mjs';
+import { findCommandResolver, installVideoQueue, updateWatchRows } from './video-queue.mjs';
 import { filterSidebar, sidebarKey } from './sidebar.mjs';
 import { queueText } from './languages/queue.mjs';
 import { discoverText } from './languages/discover.mjs';
@@ -19,7 +19,7 @@ import {
   readStoredMuteStartupSound
 } from './startup-sound-blocker.mjs';
 import { installDeepLinkHook } from './deep-link-hook.mjs';
-import { stripYouTubeAds, stripAdditionalYouTubeAds, stripFeedCards } from './ad-response-filter.mjs';
+import { stripYouTubeAds, stripAdditionalYouTubeAds, stripFeedCards, compactWatchRows } from './ad-response-filter.mjs';
 import { filterChannelActions } from './channel-actions.mjs';
 import { isMembersOnlyVideo, isRecommendationFeed, isWatchedVideo } from './feed-card.mjs';
 import { createAiSList } from './aislist.mjs';
@@ -304,6 +304,20 @@ if (!window.__ytafPreloadExecuted) {
     const filteredResponses =
       typeof WeakSet === 'function' ? new WeakSet() : null;
 
+    // The previous page can end in a partial row even if this page was
+    // unfiltered. Wait for the TV to append it and verify it is still our page.
+    function fillPreviousRow(firstRow) {
+      if (!firstRow) return;
+      window.requestAnimationFrame?.(() => {
+        try {
+          updateWatchRows(document, section => {
+            const index = section.contents.indexOf(firstRow);
+            return index > 0 && compactWatchRows(section, index);
+          });
+        } catch { /* The viewer may already have left this list. */ }
+      });
+    }
+
     function filterParsedResponse(value) {
       if (!value || typeof value !== 'object') {
         return value;
@@ -323,11 +337,14 @@ if (!window.__ytafPreloadExecuted) {
           captureGuideResponse(value);
         }
 
+        const hideShorts = !configRead('enableShorts');
+        let removedEntries = false;
         if (
-          !configRead('enableShorts') &&
+          hideShorts &&
           (isBrowseResponse(value) || guideResponse) &&
           stripShortsFromBrowseResponse(value)
         ) {
+          removedEntries = true;
           console.log('[ytaf preload] Shorts blocker removed response entries');
         }
 
@@ -337,8 +354,8 @@ if (!window.__ytafPreloadExecuted) {
         const hideWatched = configRead('hideWatchedVideos') && !discovering && !guideResponse;
         // Watch responses can bundle player state, autoplay and a playlist.
         // Restrict the watched filter to the recommendation rows below them.
-        const pivot = hideWatched && value.contents?.singleColumnWatchNextResults?.pivot;
-        if (pivot) stripFeedCards(pivot, isWatchedVideo);
+        const pivot = value.contents?.singleColumnWatchNextResults?.pivot;
+        if (hideWatched && pivot && stripFeedCards(pivot, isWatchedVideo)) removedEntries = true;
         if (
           (filterChannels || hideMembersOnly || hideWatched) && !guideResponse && !value.playerResponse &&
           isBrowseResponse(value)
@@ -348,9 +365,17 @@ if (!window.__ytafPreloadExecuted) {
             (filterWatched && isWatchedVideo(entry)) ||
             (hideMembersOnly && isMembersOnlyVideo(entry)) ||
             (filterChannels && window.__ytafAiSList.removeCard(entry));
-          stripFeedCards(value, removeCard, removeAds);
-        } else if (removeAds) {
-          stripAdditionalYouTubeAds(value);
+          if (stripFeedCards(value, removeCard, removeAds)) removedEntries = true;
+        } else if (removeAds && stripAdditionalYouTubeAds(value)) {
+          removedEntries = true;
+        }
+        if (!discovering && !guideResponse && (hideShorts || removeAds || filterChannels || hideMembersOnly || hideWatched)) {
+          if (removedEntries && pivot) compactWatchRows(pivot.sectionListRenderer);
+          const page = value.continuationContents?.sectionListContinuation;
+          if (page && /^#\/watch\?/.test(window.location?.hash)) {
+            if (removedEntries) compactWatchRows(page);
+            fillPreviousRow(page.contents?.[0]);
+          }
         }
         // Remove full entries first, before removing ad-specific properties.
         if (removeAds && stripYouTubeAds(value)) {

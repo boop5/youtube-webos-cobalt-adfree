@@ -10,6 +10,7 @@ import { isMembersOnlyVideo, isRecommendationFeed, isWatchedVideo } from '../src
 import * as shortsFilters from '../src/shorts-response-filter.mjs';
 import { rememberChannel } from '../src/sponsorblock-policy.mjs';
 import { HIDE_ENDSCREEN_CARDS_CONFIG_KEY } from '../src/endscreen-cards-block.mjs';
+import { updateWatchRows } from '../src/video-queue.mjs';
 
 const listed = 'UC' + 'A'.repeat(22);
 const other = 'UC' + 'a'.repeat(22);
@@ -31,6 +32,14 @@ const finished = tile('ccccccccccc', {
 const shelf = (items) => ({
   shelfRenderer: { content: { horizontalListRenderer: { items } } }
 });
+// The TV sends each row of the player grid as a separate, untitled shelf.
+const playerRow = (items, list = {}, extra = {}) => ({ shelfRenderer: {
+  tvhtml5ShelfRendererType: 'TVHTML5_SHELF_RENDERER_TYPE_GRID',
+  tvhtml5Metadata: { retainShelfIndex: true },
+  headerRenderer: { shelfHeaderRenderer: { title: { simpleText: ' ' } } },
+  content: { horizontalListRenderer: { items, visibleItemCount: 3, ...list } },
+  ...extra
+} });
 const memberBadge = { metadataBadgeRenderer: { style: 'BADGE_STYLE_TYPE_MEMBERS_ONLY' } };
 const membersTile = { tileRenderer: {
   contentType: 'TILE_CONTENT_TYPE_VIDEO',
@@ -54,12 +63,13 @@ function preload(window = {}) {
     isMembersOnlyVideo,
     isRecommendationFeed,
     isWatchedVideo,
+    updateWatchRows,
     isListedId: (id) => id === listed,
     rememberChannel,
     HIDE_ENDSCREEN_CARDS_CONFIG_KEY,
     configRead: (key) => config[key],
     installMediaDiagnostics: () => null,
-    document: { querySelector: () => null },
+    document: window.document || { querySelector: () => null },
     window,
     console: { info() {}, log() {}, warn: (...args) => assert.fail(args.join(' ')) }
   });
@@ -228,6 +238,94 @@ test('only recommendations under the player are filtered, including bundled watc
     assert.deepEqual(parse(response), response);
     config.hideWatchedVideos = true;
   }
+});
+
+test('player recommendations fill gaps left by hidden videos from the next row', () => {
+  const { config, parse } = preload({ location: { hash: '#/watch?v=aaaaaaaaaaa' } });
+  config.hideWatchedVideos = true;
+  const more = ['ddddddddddd', 'eeeeeeeeeee', 'fffffffffff'].map(id => tile(id));
+  const contents = [playerRow([kept, finished, tile('ggggggggggg', { isWatched: true })]), playerRow(more)];
+  const continuations = [{ nextContinuationData: { continuation: 'more' } }];
+  const pivot = { sectionListRenderer: { contents, continuations } };
+  for (const extra of [{}, { playerResponse: { videoDetails: { videoId: 'aaaaaaaaaaa' } } }]) {
+    const response = parse({ contents: { singleColumnWatchNextResults: { pivot } }, ...extra });
+    const section = response.contents.singleColumnWatchNextResults.pivot.sectionListRenderer;
+    assert.deepEqual(section.contents.map(row => row.shelfRenderer.content.horizontalListRenderer.items.length), [3, 1]);
+    assert.deepEqual(section, {
+      contents: [playerRow([kept, more[0], more[1]]), playerRow([more[2]])], continuations
+    });
+  }
+});
+
+test('watch pagination keeps both selections on their videos when a row disappears', () => {
+  const { parse } = preload({ location: { hash: '#/watch?v=aaaaaaaaaaa' } });
+  const second = tile('ddddddddddd');
+  const third = tile('eeeeeeeeeee');
+  const fourth = tile('fffffffffff');
+  const sectionListContinuation = {
+    selectedIndex: 1, initialSelectedIndex: 2,
+    contents: [
+      playerRow([blocked, kept, membersTile]),
+      playerRow([second, membersTile, third], { selectedIndex: 2 }),
+      playerRow([blocked, fourth], { initialSelectedIndex: 1 })
+    ]
+  };
+  const result = parse({ continuationContents: { sectionListContinuation } });
+  assert.deepEqual(result.continuationContents.sectionListContinuation, {
+    selectedIndex: 0, initialSelectedIndex: 1,
+    contents: [playerRow([kept, second, third], { selectedIndex: 2 }), playerRow([fourth], { initialSelectedIndex: 0 })]
+  });
+});
+
+test('newly appended recommendations complete the last filtered row of the previous page', () => {
+  const contents = [playerRow([kept, blocked, finished])];
+  const data = { contents };
+  class View {
+    refresh() { return { nextState: this.state }; }
+  }
+  const view = Object.assign(new View(), { props: { data } });
+  let frame;
+  const { config, window } = preload({
+    location: { hash: '#/watch?v=aaaaaaaaaaa' },
+    document: { querySelector: () => ({ __instance: view }) },
+    requestAnimationFrame(fn) { frame = fn; }
+  });
+  config.hideWatchedVideos = true;
+  window.ytInitialData = { contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: data } } } };
+  const more = ['ddddddddddd', 'eeeeeeeeeee', 'fffffffffff'].map(id => tile(id));
+  const page = { contents: [playerRow([...more])] };
+  window.ytInitialData = { continuationContents: { sectionListContinuation: page } };
+  contents.push(...page.contents);
+  frame?.();
+  assert.deepEqual(contents, [playerRow([kept, ...more.slice(0, 2)]), playerRow([more[2]])]);
+  assert.equal(data.version, 1);
+});
+
+test('player rows stay separate from the queue, titled shelves, carousels and unrelated feeds', () => {
+  const { config, parse, window } = preload({ location: { hash: '#/watch?v=aaaaaaaaaaa' } });
+  const first = playerRow([kept, blocked]);
+  const last = playerRow([tile('ddddddddddd')]);
+  const rows = [first, last];
+  const page = { continuationContents: { sectionListContinuation: { contents: rows } } };
+  config.enableAiSList = false;
+  assert.deepEqual(parse(page), page);
+  config.enableAiSList = true;
+  for (const boundary of [
+    playerRow([kept], {}, { ytafVideoQueueShelf: true }),
+    playerRow([kept], {}, { headerRenderer: { shelfHeaderRenderer: { title: { simpleText: 'More' } } } }),
+    playerRow([kept], { continuations: [{ nextContinuationData: { continuation: 'row' } }] }),
+    playerRow([{ continuationItemRenderer: {} }]),
+    playerRow([kept], { visibleItemCount: 2 }),
+    playerRow([kept, kept, kept, kept]),
+    shelf([kept])
+  ]) {
+    const pivot = { sectionListRenderer: { contents: [first, boundary, last] } };
+    const result = parse({ contents: { singleColumnWatchNextResults: { pivot } } });
+    assert.deepEqual(result.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents,
+      [playerRow([kept]), boundary, last]);
+  }
+  window.location.hash = '#/';
+  assert.deepEqual(parse(page).continuationContents.sectionListContinuation.contents, [playerRow([kept]), last]);
 });
 
 test('pagination of watch recommendations excludes watched cards and preserves playlist updates', () => {

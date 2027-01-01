@@ -39,6 +39,7 @@ function tile(videoId, visible = true) {
     data: { contentId: videoId, contentType: 'TILE_CONTENT_TYPE_VIDEO' },
     getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1, height: 1, width: visible ? 1 : 0 }),
     classList: {
+      contains: key => classes.has(key),
       remove: key => classes.delete(key),
       toggle: (key, on) => on ? classes.add(key) : classes.delete(key)
     },
@@ -78,8 +79,13 @@ function fixture(tiles, enabled = true) {
   const readConfig = key => key === 'enableAiSList' && enabled;
   installAiSListTiles({ win, doc, readConfig, client, isListedHandle });
   return {
-    requests, list, client,
-    scan() { events.keydown?.(); scan?.(); },
+    requests, list, client, doc,
+    scan(event = 'keydown') {
+      events[event]?.();
+      const run = scan;
+      scan = null;
+      run?.();
+    },
     toggle(value) {
       enabled = value;
       events['ytaf-config-changed']({ detail: { key: 'enableAiSList' } });
@@ -109,6 +115,34 @@ test('only looks up visible unknown videos and shares a request with original ti
   assert.equal(f.list.removeCard({ tileRenderer: first.data }), true);
   f.toggle(false);
   assert.equal(first.hidden(), false);
+});
+
+test('a late channel match frees the player grid slot once focus leaves that video', async () => {
+  const first = tile(blocked);
+  first.closest = selector => selector === 'ytlr-pivot' ? {} : null;
+  first.classList.toggle('zylon-focus', true);
+  const f = fixture([first]);
+  const row = (...ids) => ({ shelfRenderer: {
+    tvhtml5ShelfRendererType: 'TVHTML5_SHELF_RENDERER_TYPE_GRID',
+    content: { horizontalListRenderer: { visibleItemCount: 3, items: ids.map(id => ({
+      tileRenderer: { contentId: id }
+    })) } }
+  } });
+  const data = { contents: [row(ordinary, blocked, 'SecondVideo'), row('ThirdVideo1')] };
+  class View {
+    refresh() { return { nextState: this.state }; }
+  }
+  const view = Object.assign(new View(), { props: { data } });
+  f.doc.querySelector = selector => selector === 'ytlr-pivot ytlr-section-list-renderer' ? { __instance: view } : null;
+  f.scan();
+  await f.requests[0].reply('/@äTest');
+  f.scan();
+  assert.equal(data.version, undefined);
+  assert.equal(data.contents.length, 2);
+  first.classList.remove('zylon-focus');
+  f.scan('focus');
+  assert.deepEqual(data.contents, [row(ordinary, 'SecondVideo', 'ThirdVideo1')]);
+  assert.equal(data.version, 1);
 });
 
 test('does not hide recycled TV tiles, retry missing videos or keep requests after disable', async () => {

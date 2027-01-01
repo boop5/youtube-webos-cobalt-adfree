@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { compactWatchRows, stripFeedCards } from './ad-response-filter.mjs';
+import { videoIdOf } from './aislist.mjs';
+import { feedCard } from './feed-card.mjs';
+import { updateWatchRows } from './video-queue.mjs';
 import {
   TILE_CONTAINER_SELECTOR,
   extractVideoIdFromElement,
@@ -43,6 +47,8 @@ export function installAiSListTiles({ win, doc, readConfig, client, isListedHand
   function scan() {
     if (!enabled) return;
     const tiles = doc.querySelectorAll(TILE_CONTAINER_SELECTOR);
+    const hiddenInPlayer = new Set();
+    let focusedId;
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
       const id = extractVideoIdFromElement(tile, win.__ytafDeArrowThumbOwner);
@@ -58,7 +64,27 @@ export function installAiSListTiles({ win, doc, readConfig, client, isListedHand
         }
       }
       tile.classList.toggle(HIDDEN, Boolean(blocked));
+      if (blocked && tile.closest?.('ytlr-pivot')) {
+        if (tile === doc.activeElement || tile.classList.contains('zylon-focus')) focusedId = id;
+        else hiddenInPlayer.add(id);
+      }
     }
+    // A late match can leave a hole in the native grid. Update it once per
+    // scan, and keep the focused video in place until the viewer moves away.
+    hiddenInPlayer.delete(focusedId);
+    if (!hiddenInPlayer.size) return;
+    try {
+      const removeCard = entry => {
+        const card = feedCard(entry);
+        return card && hiddenInPlayer.has(videoIdOf(card));
+      };
+      const changed = updateWatchRows(doc, section => {
+        if (!stripFeedCards(section, removeCard)) return false;
+        compactWatchRows(section);
+        return true;
+      });
+      if (changed) schedule();
+    } catch { /* The CSS fallback still works for stale or read-only views. */ }
   }
 
   function sync() {
@@ -66,6 +92,7 @@ export function installAiSListTiles({ win, doc, readConfig, client, isListedHand
     if (!enabled) {
       observer?.disconnect();
       doc.removeEventListener('keydown', schedule, true);
+      doc.removeEventListener('focus', schedule, true);
       win.removeEventListener('hashchange', schedule);
       if (timer !== null) win.clearTimeout(timer);
       timer = null;
@@ -79,6 +106,7 @@ export function installAiSListTiles({ win, doc, readConfig, client, isListedHand
       observer.observe(doc.body, { childList: true, subtree: true });
     }
     doc.addEventListener('keydown', schedule, true);
+    doc.addEventListener('focus', schedule, true);
     win.addEventListener('hashchange', schedule);
     schedule();
   }

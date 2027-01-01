@@ -56,7 +56,7 @@ export function cardOwner(card) {
     ownerLink(context?.onLongPress) || ownerLink(card.menu);
 }
 
-function videoIdOf(card) {
+export function videoIdOf(card) {
   const tap = card.rendererContext?.commandContext?.onTap || card.onTap;
   const command = card.onSelectCommand || card.navigationEndpoint || tap?.innertubeCommand || tap;
   const id = card.videoId || card.contentId || command?.watchEndpoint?.videoId ||
